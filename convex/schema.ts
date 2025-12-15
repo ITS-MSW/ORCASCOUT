@@ -40,6 +40,7 @@ export default defineSchema({
     createdAt: v.number(),
     updatedAt: v.number(),
     fitScore: v.optional(v.number()),
+    fitRationale: v.optional(v.string()),
   })
     .index("by_user", ["userId"])
     .index("by_user_status", ["userId", "status"])

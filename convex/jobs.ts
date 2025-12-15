@@ -28,6 +28,90 @@ export const list = query({
 });
 
 /**
+ * Get job statistics for dashboard
+ */
+export const getStats = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) {
+      return {
+        total: 0,
+        saved: 0,
+        applied: 0,
+        interview: 0,
+        offer: 0,
+        rejected: 0,
+      };
+    }
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) =>
+        q.eq("tokenIdentifier", identity.tokenIdentifier)
+      )
+      .unique();
+
+    if (!user) {
+      return {
+        total: 0,
+        saved: 0,
+        applied: 0,
+        interview: 0,
+        offer: 0,
+        rejected: 0,
+      };
+    }
+
+    const jobs = await ctx.db
+      .query("jobs")
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .collect();
+
+    const stats = {
+      total: jobs.length,
+      saved: jobs.filter((j) => j.status === "saved").length,
+      applied: jobs.filter((j) => j.status === "applied").length,
+      interview: jobs.filter((j) => j.status === "interview").length,
+      offer: jobs.filter((j) => j.status === "offer").length,
+      rejected: jobs.filter(
+        (j) => j.status === "rejected" || j.status === "ghosted"
+      ).length,
+    };
+
+    return stats;
+  },
+});
+
+/**
+ * Get recent jobs for dashboard (last 5 updated)
+ */
+export const getRecent = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [];
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) =>
+        q.eq("tokenIdentifier", identity.tokenIdentifier)
+      )
+      .unique();
+
+    if (!user) return [];
+
+    const jobs = await ctx.db
+      .query("jobs")
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .order("desc")
+      .take(5);
+
+    return jobs;
+  },
+});
+
+/**
  * Get a single job by ID
  */
 export const get = query({
@@ -166,6 +250,41 @@ export const update = mutation({
     const { id, ...updates } = args;
     await ctx.db.patch(args.id, {
       ...updates,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+/**
+ * Update fit score for a job (called by AI action)
+ */
+export const updateFitScore = mutation({
+  args: {
+    jobId: v.id("jobs"),
+    fitScore: v.number(),
+    fitRationale: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Unauthorized");
+
+    const job = await ctx.db.get(args.jobId);
+    if (!job) throw new Error("Job not found");
+
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) =>
+        q.eq("tokenIdentifier", identity.tokenIdentifier)
+      )
+      .unique();
+
+    if (!user || job.userId !== user._id) {
+      throw new Error("Unauthorized");
+    }
+
+    await ctx.db.patch(args.jobId, {
+      fitScore: args.fitScore,
+      fitRationale: args.fitRationale,
       updatedAt: Date.now(),
     });
   },

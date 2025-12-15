@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, useAction } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Id } from "../../convex/_generated/dataModel";
 import {
@@ -31,6 +31,7 @@ import {
   IconCheck,
   IconUser,
   IconBuilding,
+  IconTargetArrow,
 } from "@tabler/icons-react";
 import ReactMarkdown from "react-markdown";
 import { DeleteConfirmationDialog } from "@/components/delete-confirmation-dialog";
@@ -51,6 +52,8 @@ type Job = {
   status: string;
   contactId?: Id<"contacts">;
   emailDbCompanyId?: Id<"companies">;
+  fitScore?: number;
+  fitRationale?: string;
   createdAt: number;
   updatedAt: number;
 };
@@ -69,8 +72,10 @@ export function JobDetailSheet({
   onEdit,
 }: JobDetailSheetProps) {
   const deleteJob = useMutation(api.jobs.remove);
+  const computeFitScore = useAction(api.ai.computeFitScore);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isCalculatingFit, setIsCalculatingFit] = useState(false);
   const [aiView, setAiView] = useState<"menu" | "email" | "coverLetter">(
     "menu"
   );
@@ -115,6 +120,20 @@ export function JobDetailSheet({
       toast.error("Failed to delete job");
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  const handleCalculateFitScore = async () => {
+    if (!job) return;
+    setIsCalculatingFit(true);
+    try {
+      await computeFitScore({ jobId: job._id });
+      toast.success("Fit score calculated!");
+    } catch (error) {
+      console.error("Failed to calculate fit score:", error);
+      toast.error("Failed to calculate fit score");
+    } finally {
+      setIsCalculatingFit(false);
     }
   };
 
@@ -306,6 +325,85 @@ export function JobDetailSheet({
                           : "Cover Letter"}
                       </span>
                     </Button>
+                  </div>
+
+                  {/* Fit Score Card */}
+                  <div className="mt-4 p-4 rounded-lg border bg-card">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <IconTargetArrow className="h-4 w-4 text-primary" />
+                        <span className="font-medium text-sm">Fit Score</span>
+                      </div>
+                      {job.fitScore !== undefined && (
+                        <span
+                          className={`text-2xl font-bold ${
+                            job.fitScore >= 80
+                              ? "text-green-500"
+                              : job.fitScore >= 60
+                              ? "text-yellow-500"
+                              : job.fitScore >= 40
+                              ? "text-orange-500"
+                              : "text-red-500"
+                          }`}
+                        >
+                          {job.fitScore}%
+                        </span>
+                      )}
+                    </div>
+
+                    {job.fitScore !== undefined ? (
+                      <>
+                        <div className="w-full bg-muted rounded-full h-2 mb-3">
+                          <div
+                            className={`h-2 rounded-full transition-all ${
+                              job.fitScore >= 80
+                                ? "bg-green-500"
+                                : job.fitScore >= 60
+                                ? "bg-yellow-500"
+                                : job.fitScore >= 40
+                                ? "bg-orange-500"
+                                : "bg-red-500"
+                            }`}
+                            style={{ width: `${job.fitScore}%` }}
+                          />
+                        </div>
+                        {job.fitRationale && (
+                          <p className="text-xs text-muted-foreground">
+                            {job.fitRationale}
+                          </p>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="mt-2 w-full text-xs"
+                          onClick={handleCalculateFitScore}
+                          disabled={isCalculatingFit}
+                        >
+                          {isCalculatingFit
+                            ? "Recalculating..."
+                            : "Recalculate"}
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={handleCalculateFitScore}
+                        disabled={isCalculatingFit}
+                      >
+                        {isCalculatingFit ? (
+                          <>
+                            <IconSparkles className="mr-2 h-4 w-4 animate-pulse" />
+                            Calculating...
+                          </>
+                        ) : (
+                          <>
+                            <IconSparkles className="mr-2 h-4 w-4" />
+                            Calculate Fit Score
+                          </>
+                        )}
+                      </Button>
+                    )}
                   </div>
                 </div>
               </div>
