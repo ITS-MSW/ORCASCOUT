@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { IconX, IconInfoCircle } from "@tabler/icons-react";
 import { useState, useEffect } from "react";
 
+import Announcement from "@/components/ui/announcement";
+
 export default function Home() {
   const router = useRouter();
   const [showBanner, setShowBanner] = useState(false);
@@ -52,6 +54,13 @@ export default function Home() {
 
       <div className="flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center">
         <div className="flex flex-col items-center gap-8 text-center">
+          <Announcement
+            variant="info"
+            onClick={() => router.push("/dashboard")}
+          >
+            New in v1.2: AI Dashboard & Fit Score
+          </Announcement>
+
           <div className="flex flex-col gap-4">
             <h1 className="text-6xl font-bold tracking-tight">
               Track Your Job Hunt
