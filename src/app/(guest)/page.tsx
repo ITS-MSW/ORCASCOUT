@@ -77,16 +77,17 @@ export default function Home() {
           </Unauthenticated>
 
           <Authenticated>
-            <Button size="lg" onClick={() => router.push("/jobs")}>
+            <Button size="lg" onClick={() => router.push("/dashboard")}>
               Go to Dashboard
             </Button>
           </Authenticated>
         </div>
-      <footer>
-        <p className="mt-50 text-center text-sm text-muted-foreground">
-          &copy; {new Date().getFullYear()} Orcascout v1.0 Preview. All rights reserved.
-        </p>
-      </footer>
+        <footer>
+          <p className="mt-50 text-center text-sm text-muted-foreground">
+            &copy; {new Date().getFullYear()} Orcascout v1.2. All rights
+            reserved.
+          </p>
+        </footer>
       </div>
     </>
   );
