@@ -245,8 +245,6 @@ Return ONLY the JSON object, no markdown formatting, no explanation.`;
       const generatedText =
         data.candidates?.[0]?.content?.parts?.[0]?.text || "";
 
-      console.log("Gemini raw response:", generatedText);
-
       // Clean up the response - remove markdown code blocks if present
       let cleanedText = generatedText
         .replace(/```json\s*/gi, "")
@@ -256,7 +254,6 @@ Return ONLY the JSON object, no markdown formatting, no explanation.`;
       // Parse the JSON response
       const jsonMatch = cleanedText.match(/\{[\s\S]*\}/);
       if (!jsonMatch) {
-        console.error("Failed to find JSON in response:", cleanedText);
         throw new Error("Could not parse AI response");
       }
 
@@ -275,6 +272,150 @@ Return ONLY the JSON object, no markdown formatting, no explanation.`;
       console.error("Error extracting job details:", error);
       throw new Error(
         `Failed to extract job details: ${
+          error instanceof Error ? error.message : "Unknown error"
+        }`
+      );
+    }
+  },
+});
+
+/**
+ * Compute fit score between a job and user's profile/CV
+ */
+export const computeFitScore = action({
+  args: {
+    jobId: v.id("jobs"),
+    cvId: v.optional(v.id("cv_versions")),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) {
+      throw new Error("Unauthenticated");
+    }
+
+    // Fetch job details
+    const job = await ctx.runQuery(api.jobs.get, { id: args.jobId });
+    if (!job) {
+      throw new Error("Job not found");
+    }
+
+    // Fetch user profile
+    const user = await ctx.runQuery(api.users.getByToken, {
+      tokenIdentifier: identity.tokenIdentifier,
+    });
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Fetch CV content if provided
+    let cvText = "";
+    if (args.cvId) {
+      const cv = await ctx.runQuery(api.cvs.getCV, { cvId: args.cvId });
+      cvText = cv?.text || "";
+    }
+
+    // Build profile summary
+    const profileSummary = `
+Name: ${user.name}
+Title: ${user.title || "Not specified"}
+Skills: ${user.skills?.join(", ") || "Not specified"}
+${cvText ? `\nCV Content:\n${cvText.substring(0, 3000)}` : ""}
+    `.trim();
+
+    // Build job summary
+    const jobSummary = `
+Position: ${job.title}
+Company: ${job.companyName}
+Location: ${job.location || "Not specified"}
+Remote Type: ${job.remoteType || "Not specified"}
+${job.notes ? `Job Description/Notes:\n${job.notes}` : ""}
+    `.trim();
+
+    // Call Gemini for fit score analysis
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new Error("GEMINI_API_KEY not configured");
+    }
+
+    const prompt = `You are a career advisor analyzing the fit between a candidate and a job position.
+
+CANDIDATE PROFILE:
+${profileSummary}
+
+JOB DETAILS:
+${jobSummary}
+
+Analyze the fit and return ONLY a JSON object with:
+{
+  "score": <number 0-100>,
+  "rationale": "<2-3 sentences explaining the score, highlighting key matches and gaps>"
+}
+
+Scoring guide:
+- 80-100: Excellent fit, skills and experience match very well
+- 60-79: Good fit, most requirements met with some gaps
+- 40-59: Moderate fit, significant gaps but transferable skills
+- 20-39: Poor fit, major skill or experience gaps
+- 0-19: Not a match
+
+Return ONLY the JSON object, no markdown formatting.`;
+
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.3,
+              maxOutputTokens: 1000,
+            },
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Gemini API error: ${response.status} - ${errorText}`);
+      }
+
+      const data = await response.json();
+      const generatedText =
+        data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+
+      // Clean and parse response
+      const cleanedText = generatedText
+        .replace(/```json\s*/gi, "")
+        .replace(/```\s*/g, "")
+        .trim();
+
+      const jsonMatch = cleanedText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) {
+        console.error(
+          "Failed to find JSON in fit score response:",
+          cleanedText
+        );
+        throw new Error("Could not parse AI response");
+      }
+
+      const result = JSON.parse(jsonMatch[0]);
+      const score = Math.min(100, Math.max(0, Number(result.score) || 0));
+      const rationale = result.rationale || "Analysis complete.";
+
+      // Save the fit score to the job
+      await ctx.runMutation(api.jobs.updateFitScore, {
+        jobId: args.jobId,
+        fitScore: score,
+        fitRationale: rationale,
+      });
+
+      return { score, rationale };
+    } catch (error) {
+      console.error("Error computing fit score:", error);
+      throw new Error(
+        `Failed to compute fit score: ${
           error instanceof Error ? error.message : "Unknown error"
         }`
       );
