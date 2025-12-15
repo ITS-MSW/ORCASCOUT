@@ -7,9 +7,11 @@ OrcaScout is a powerful, AI-enhanced job application tracker designed to help yo
 ## ✨ Features
 
 - **Job Tracking**: Organize applications by status (Wishlist, Applied, Interview, Offer, Rejected).
+- **Smart Dashboard**: High-level insights with stats cards, recent activity feed, and quick actions.
 - **AI-Powered Tools**:
-  - Generate tailored cover letters using AI.
-  - Create personalized cold outreach emails.
+  - **One-Click Job Extraction**: Auto-fill job details by pasting a URL.
+  - **Fit Score**: Analyze your profile against job descriptions with a 0-100% score and rationale.
+  - Generate tailored cover letters and cold outreach emails.
   - Analyze job descriptions for keyword matching.
 - **Contact Management**: Keep track of recruiters and networking contacts.
 - **Document Management**: Store and manage multiple versions of your CV/Resume.
@@ -111,3 +113,4 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 This project is licensed under the [Creative Commons Attribution-NonCommercial 4.0 International License](LICENSE).
 
 **TL;DR**: You can view, study, and learn from this code, but you cannot use it for commercial purposes. Attribution is required.
+
