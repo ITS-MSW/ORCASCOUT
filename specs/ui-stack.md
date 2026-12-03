@@ -1,6 +1,6 @@
 # OrcaScout UI stack
 
-Coss UI supplies the Base UI primitives and form controls. Devl supplies advanced screens, blocks, charts, numerical transitions and interactions. Install the actual registry source and record its origin. Use stock variants, sizes and motion. Adapt data, actions and copy to the application's workflows. Use the official Coss light and dark theme. The only theme override is a purple `--accent` in each mode. Keep the stock accent foreground, primary, focus rings, surfaces, borders and radii. Keep the brand logo, compact layout and shared top-bar actions.
+Coss UI supplies the Base UI primitives and form controls. Devl supplies advanced screens, blocks, charts, numerical transitions and interactions. Install the actual registry source and record its origin. Use stock variants, sizes and motion. Adapt data, actions and copy to the application's workflows. Use the [Devl global stylesheet](https://github.com/sean-brydon/devl.dev/blob/4484fc08d1a461c08772b74612e1a2b5f725dcfd/src/app/globals.css) for both modes. The only theme override is a purple `--accent` in each mode. Keep the stock accent foreground, primary, focus rings, surfaces, borders and radii. Keep the brand logo, compact layout and shared top-bar actions.
 
 Sonner delivers action feedback. Zustand owns shared client UI state. TanStack Query continues to own server data. Use shadcn's `cn` helper (clsx plus tailwind-merge) for conditional classes. next-themes owns light, dark and system mode. Preserve the saved theme and the D shortcut outside editable fields.
 
@@ -21,3 +21,11 @@ Use the [Coss UI](https://coss.com/ui/docs) and [Devl](https://devl.dev/docs) re
 Dashboard lists the five most recently created applications, newest first, even when the data source returns them out of order. Selecting one opens that application. Opening a dialog from the keyboard moves focus inside it before the application background becomes hidden from assistive technology. Closing the dialog returns focus to its opener when it still exists.
 
 Exercise every route, light/dark/system modes, keyboard shortcuts inside and outside fields, save/reload, dialog focus and success/error feedback. Move a card and reopen the same application from the list and dashboard. Check desktop and phone, full-width cards, hidden scrollbars and offscreen reachability. Retest directory, CV and template workflows with Coss controls. Record provenance, functional adaptations and verification limits. Run the repository checks and production build.
+
+## Board, workspace navigation and commands
+
+- Use Devl Accounts CRM status treatments and motion for the seven application stages. Give each column a meaningful label and description. Keep drag, keyboard movement, reduced motion and access to every card.
+- Install Devl Liquid Segments for tab-style choices. Tab selection must keep route history, filters, accessible names and keyboard navigation working.
+- Keep Profile inside the navigation rail at desktop sizes and in the same navigation on phones.
+- Mount the actual Devl Launcher in the workspace top bar. Cmd+K on macOS and Ctrl+K on other platforms must open it from anywhere in the workspace. Keep ranked search, grouped commands, recent commands, nested pages, keyboard selection, empty results, completion feedback and reduced motion. Bind actions to workspace routes, job creation and selection, and theme preferences. Never expose records from another account.
+- Enforce stock UI composition at application call sites with the official shadcn Oxlint plugin and its no-restyle rule. Use supported props and variants for controls, including dialogs. Put application layout on surrounding elements. Verify a restyling violation fails lint as well as checking clean application code.
