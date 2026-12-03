@@ -4,6 +4,7 @@ The Jobs, Profile, Appearance and Dashboard screens use [Devl registry source](h
 
 | Registry entry | Use in OrcaScout | Upstream source SHA-256 |
 | --- | --- | --- |
+| [Launcher](https://devl.dev/r/launcher.json) | Global command shortcut, ranked application search, navigation, job creation and theme actions | `428d41f2dc3e6c49f3cb4b6168dd042b83a99a316393b8e90dd027990476c697` |
 | [Kanban board](https://devl.dev/r/kanban-board.json) | Application cards and stage lanes on Jobs | `efb2622f710465dff4a5c9b51fad1e9518d9306f178138367d574f96dabba3a3` |
 | [Issue tracker](https://devl.dev/r/issue-tracker.json) | A list over the same applications and job editor | `d00182a88f994e5ef84465763da552a7fb42d0ddd1e387b97481e362e59abf8e` |
 | [Appearance settings](https://devl.dev/r/appearance-settings.json) | Theme previews and workspace text size | `65dd0517843d1b1470c9bffcf992d21b3c4ac02954cd7abe12dd0afa775bc5fa` |

@@ -5,10 +5,11 @@ import { ThemeToggle } from "./theme-toggle";
 import { useTopBar } from "./page-heading";
 import { destinations } from "./navigation";
 import { useWorkspace } from "../../lib/workspace";
+import { WorkspaceLauncher } from "./workspace-launcher";
 export function Shell() {
   const setOutlet = useTopBar((state) => state.setOutlet);
   const path = useLocation({ select: (l) => l.pathname });
-  const { accountName } = useWorkspace();
+  const { accountName, store } = useWorkspace();
   const activePage = path === "/appearance" ? "/profile" : path;
   const title =
     destinations.find((d) => d.to === path)?.label ??
@@ -30,6 +31,7 @@ export function Shell() {
           <img src="/orca-mark.png" alt="" width="38" height="38" />
           <span>OrcaScout</span>
         </Link>
+        <WorkspaceLauncher key={store.scope} />
         <div ref={setOutlet} className="topbar-actions" />
         <ThemeToggle />
       </header>
