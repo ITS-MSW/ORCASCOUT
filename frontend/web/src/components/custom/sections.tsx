@@ -49,7 +49,7 @@ export function Dashboard() {
         {totals.map(([label, value]) => (
           <div
             key={label}
-            className="rounded-2xl border border-border bg-background-secondary-default p-5"
+            className="rounded-2xl border border-border bg-card p-5"
           >
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="mt-2 text-3xl font-semibold tabular-nums">
@@ -60,7 +60,7 @@ export function Dashboard() {
       </dl>
       <ApplicationOverview jobs={jobs} />
       <div className="mt-5 grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(16rem,1fr)]">
-        <section className="rounded-2xl border border-border bg-background-secondary-default p-5">
+        <section className="rounded-2xl border border-border bg-card p-5">
           <h2 className="mb-4 text-lg font-semibold">Recent applications</h2>
           {jobs.length ? (
             <ul className="grid gap-1">
@@ -90,7 +90,7 @@ export function Dashboard() {
             <p>No applications yet.</p>
           )}
         </section>
-        <section className="rounded-2xl border border-border bg-background-secondary-default p-5">
+        <section className="rounded-2xl border border-border bg-card p-5">
           <h2 className="text-lg font-semibold">Application rates</h2>
           <dl className="mt-4 grid gap-4">
             {rates.map(([label, n, d, formula]) => (

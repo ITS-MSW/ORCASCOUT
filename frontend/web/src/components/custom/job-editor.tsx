@@ -313,7 +313,7 @@ export default function JobEditor({
           </div>
           <footer className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-4 @md:px-6">
             {error && (
-              <p role="alert" className="basis-full text-destructive">
+              <p role="alert" className="basis-full text-destructive-foreground">
                 {error}
               </p>
             )}

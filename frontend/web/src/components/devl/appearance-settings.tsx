@@ -35,7 +35,7 @@ function ThemeThumb({ variant }: { variant: "light" | "dark" }) {
       <span className="flex w-[26%] flex-col gap-[6%] border-r bg-muted px-[5%] pt-[9%]">
         <span
           className={cn(
-            "size-2.5 rounded-[calc(var(--radius)*0.3)] bg-(--tint)",
+            "size-2.5 rounded-[calc(var(--radius)*0.3)] bg-primary",
             tintTransition,
           )}
         />
@@ -48,7 +48,7 @@ function ThemeThumb({ variant }: { variant: "light" | "dark" }) {
           <span className="h-1.5 w-2/5 rounded-full bg-foreground/56" />
           <span
             className={cn(
-              "h-2.5 w-1/4 rounded-[calc(var(--radius)*0.3)] bg-(--tint)",
+              "h-2.5 w-1/4 rounded-[calc(var(--radius)*0.3)] bg-primary",
               tintTransition,
             )}
           />

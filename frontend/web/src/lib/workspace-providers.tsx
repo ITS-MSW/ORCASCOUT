@@ -6,11 +6,10 @@ import { Toaster } from "sonner";
 function FeedbackHost() {
   const { resolvedTheme } = useTheme();
   useEffect(() => {
-    const root = document.documentElement;
     const frame = requestAnimationFrame(() => {
       document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute("content", getComputedStyle(root).backgroundColor);
+        ?.setAttribute("content", getComputedStyle(document.body).backgroundColor);
     });
     return () => cancelAnimationFrame(frame);
   }, [resolvedTheme]);
