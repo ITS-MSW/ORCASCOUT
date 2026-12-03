@@ -17,6 +17,7 @@
     "check": "bun run lint && bun run typecheck"
   },
   "devDependencies": {
+    "@shadcn/lint": "0.2.5",
     "oxlint": "1.96.0",
     "postcss": "8.5.34",
     "typescript": "7.0.2"

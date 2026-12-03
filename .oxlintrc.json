@@ -78,6 +78,71 @@
       "files": [
         "frontend/web/src/**/*.{ts,tsx,js,jsx}"
       ]
+    },
+    {
+      "files": [
+        "frontend/web/src/**/*.{tsx,jsx}"
+      ],
+      "rules": {
+        "shadcn/no-restyle": "error",
+        "shadcn/no-inline-styles": "error",
+        "shadcn/require-static-classes": "error"
+      }
+    },
+    {
+      "files": [
+        "frontend/web/src/components/ui/**"
+      ],
+      "rules": {
+        "shadcn/no-restyle": "off",
+        "shadcn/require-static-classes": "off"
+      }
+    },
+    {
+      "files": [
+        "frontend/web/src/components/ui/scroll-area.tsx"
+      ],
+      "rules": {
+        "shadcn/no-inline-styles": [
+          "error",
+          {
+            "allow": [
+              "min-width"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "frontend/web/src/components/devl/profile-settings.tsx"
+      ],
+      "rules": {
+        "shadcn/no-inline-styles": [
+          "error",
+          {
+            "contracts": [
+              {
+                "pattern": "^motion\\.span$",
+                "allow": [
+                  "rotate"
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
-  ]
+  ],
+  "jsPlugins": [
+    "@shadcn/lint"
+  ],
+  "settings": {
+    "shadcn": {
+      "ui": "@/components/ui",
+      "componentImports": [
+        "^(?:\\.\\.?/)+(?:[^/]+/)*ui(?:/|$)"
+      ]
+    }
+  }
 }
