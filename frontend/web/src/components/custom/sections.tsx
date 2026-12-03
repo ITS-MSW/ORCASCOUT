@@ -1,3 +1,5 @@
+import { ApplicationOverview } from "../devl/money";
+import NumberFlow from "@number-flow/react";
 import { Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight } from "@keyline-icons/react/duotone";
@@ -32,7 +34,10 @@ export function Dashboard() {
       <PageHeading
         title="Dashboard"
         action={
-          <Link to="/jobs" className={buttonVariants({variant:"outline",size:"sm"})}>
+          <Link
+            to="/jobs"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
             View job board <ArrowRight size={16} aria-hidden />
           </Link>
         }
@@ -45,11 +50,12 @@ export function Dashboard() {
           >
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="mt-2 text-3xl font-semibold tabular-nums">
-              {value}
+              <NumberFlow value={value} />
             </dd>
           </div>
         ))}
       </dl>
+      <ApplicationOverview jobs={jobs} />
       <div className="mt-5 grid items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(16rem,1fr)]">
         <section className="rounded-2xl border border-border bg-background-secondary-default p-5">
           <h2 className="mb-4 text-lg font-semibold">Recent applications</h2>

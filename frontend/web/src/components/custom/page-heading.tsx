@@ -1,6 +1,15 @@
-import { createContext, useContext, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { create } from "zustand";
 import { createPortal } from "react-dom";
-export const TopBarOutlet = createContext<HTMLDivElement | null>(null);
+interface TopBarState {
+  outlet: HTMLDivElement | null;
+  setOutlet: (outlet: HTMLDivElement | null) => void;
+}
+
+export const useTopBar = create<TopBarState>((set) => ({
+  outlet: null,
+  setOutlet: (outlet) => set({ outlet }),
+}));
 export function PageHeading({
   title,
   description,
@@ -10,7 +19,7 @@ export function PageHeading({
   description?: string;
   action?: ReactNode;
 }) {
-  const outlet = useContext(TopBarOutlet);
+  const outlet = useTopBar((state) => state.outlet);
   return (
     <header className="page-heading">
       <div>

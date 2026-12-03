@@ -1,19 +1,45 @@
+import { toast } from "sonner";
 import { useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Id } from "@orcascout/backend/dataModel";
 import type { BoardStore } from "../../data/jobs";
-import { cvsOptions, fileType, pdf, docx, readCvFile, removeCv, renameCv, uploadCv } from "../../data/cvs";
+import {
+  cvsOptions,
+  fileType,
+  pdf,
+  docx,
+  readCvFile,
+  removeCv,
+  renameCv,
+  uploadCv,
+} from "../../data/cvs";
 import type { CvVersion } from "../../data/cv-files";
 import { useWorkspace } from "../../lib/workspace";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
-import { Dialog, DialogTitle } from "../ui/dialog";
+import {
+  Dialog,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from "../ui/dialog";
 import { PageHeading } from "./page-heading";
 import { LibraryDialog, LibraryField, LibraryMessage } from "./library-fields";
 
-type Operation = { kind: "upload" } | { kind: "rename" | "remove" | "open"; cv: CvVersion };
+type Operation =
+  | { kind: "upload" }
+  | { kind: "rename" | "remove" | "open"; cv: CvVersion };
 
-function CvEditor({ store, operation, close }: { store: BoardStore; operation: Operation; close: () => void }) {
+function CvEditor({
+  store,
+  operation,
+  close,
+}: {
+  store: BoardStore;
+  operation: Operation;
+  close: () => void;
+}) {
   const fileInputId = useId();
   const cv = "cv" in operation ? operation.cv : undefined;
   const [name, setName] = useState(cv?.name ?? "");
@@ -28,64 +54,202 @@ function CvEditor({ store, operation, close }: { store: BoardStore; operation: O
       if (cv && remove) return removeCv(store, cv.id);
       if (cv && rename) return renameCv(store, cv.id, name);
       if (!file) throw new Error("Choose a file.");
-      return uploadCv(store, file, name, uploaded.current, (id) => { uploaded.current = id; });
+      return uploadCv(store, file, name, uploaded.current, (id) => {
+        uploaded.current = id;
+      });
     },
-    onSuccess: async () => { await cache.invalidateQueries({ queryKey: cvsOptions(store).queryKey }); close(); },
+    onError: () => toast.error("Could not save this change."),
+    onSuccess: async () => {
+      toast.success(
+        remove ? "CV deleted." : rename ? "CV renamed." : "CV uploaded.",
+      );
+      await cache.invalidateQueries({ queryKey: cvsOptions(store).queryKey });
+      close();
+    },
   });
   function selectFile(value?: File) {
-    setInputError(""); setFile(undefined); uploaded.current = undefined;
+    setInputError("");
+    setFile(undefined);
+    uploaded.current = undefined;
     if (!value) return;
     try {
-      fileType(value); setFile(value);
+      fileType(value);
+      setFile(value);
       if (!name.trim()) setName(value.name.replace(/\.(pdf|docx)$/i, ""));
-    } catch (error) { setInputError(error instanceof Error ? error.message : "Choose a PDF or DOCX file."); }
+    } catch (error) {
+      setInputError(
+        error instanceof Error ? error.message : "Choose a PDF or DOCX file.",
+      );
+    }
   }
-  return <LibraryDialog title={remove ? "Delete CV version?" : rename ? "Rename CV version" : "Upload CV"}
-    close={close} submit={() => { if (!remove && !name.trim()) { setInputError("Enter a version name."); return; }
-      if (!rename && !remove && !file) { setInputError("Choose a PDF or DOCX file up to 10 MiB."); return; }
-      setInputError(""); save.mutate(); }} action={remove ? "Delete version" : rename ? "Save name" : "Upload"}
-    busy={save.isPending} destructive={remove} error={inputError || (save.isError ? "Could not save this change. Check your connection and try again." : "")}>
-    {remove ? <p>Delete “{cv?.name}” and its file? This cannot be undone.</p> : <>
-      {!rename && <div className="grid gap-2 text-sm">
-        <label htmlFor={fileInputId}>CV file · PDF or DOCX, up to 10 MiB</label>
-        <Input id={fileInputId} type="file" accept=".pdf,.docx" required onChange={(e) => selectFile(e.target.files?.[0])} />
-      </div>}
-      <LibraryField label="Version name" placeholder="Product designer · September 2026" value={name} onChange={setName} required />
-    </>}
-  </LibraryDialog>;
+  return (
+    <LibraryDialog
+      title={
+        remove
+          ? "Delete CV version?"
+          : rename
+            ? "Rename CV version"
+            : "Upload CV"
+      }
+      close={close}
+      submit={() => {
+        if (!remove && !name.trim()) {
+          setInputError("Enter a version name.");
+          return;
+        }
+        if (!rename && !remove && !file) {
+          setInputError("Choose a PDF or DOCX file up to 10 MiB.");
+          return;
+        }
+        setInputError("");
+        save.mutate();
+      }}
+      action={remove ? "Delete version" : rename ? "Save name" : "Upload"}
+      busy={save.isPending}
+      destructive={remove}
+      error={
+        inputError ||
+        (save.isError
+          ? "Could not save this change. Check your connection and try again."
+          : "")
+      }
+    >
+      {remove ? (
+        <p>Delete “{cv?.name}” and its file? This cannot be undone.</p>
+      ) : (
+        <>
+          {!rename && (
+            <div className="grid gap-2 text-sm">
+              <label htmlFor={fileInputId}>
+                CV file · PDF or DOCX, up to 10 MiB
+              </label>
+              <Input
+                id={fileInputId}
+                type="file"
+                accept=".pdf,.docx"
+                required
+                onChange={(e) => selectFile(e.target.files?.[0])}
+              />
+            </div>
+          )}
+          <LibraryField
+            label="Version name"
+            placeholder="Product designer · September 2026"
+            value={name}
+            onChange={setName}
+            required
+          />
+        </>
+      )}
+    </LibraryDialog>
+  );
 }
 
-function CvDetails({ store, cv, close, edit }: { store: BoardStore; cv: CvVersion; close: () => void; edit: (kind: "rename" | "remove") => void }) {
-  const [asset, setAsset] = useState<{ url: string; type: string; filename: string }>();
+function CvDetails({
+  store,
+  cv,
+  close,
+  edit,
+}: {
+  store: BoardStore;
+  cv: CvVersion;
+  close: () => void;
+  edit: (kind: "rename" | "remove") => void;
+}) {
+  const [asset, setAsset] = useState<{
+    url: string;
+    type: string;
+    filename: string;
+  }>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!cv.hasFile) return;
     const controller = new AbortController();
     let url: string | undefined;
-    readCvFile(store, cv.id, controller.signal).then(async (blob) => {
-      const header = await blob.slice(0, 5).text();
-      if (controller.signal.aborted) return;
-      const type = header === "%PDF-" ? pdf : blob.type === docx ? docx : "application/octet-stream";
-      url = URL.createObjectURL(blob.slice(0, blob.size, type));
-      const extension = type === pdf ? ".pdf" : type === docx ? ".docx" : "";
-      const filename = cv.name.toLowerCase().endsWith(extension) ? cv.name : cv.name + extension;
-      setAsset({ url, type, filename });
-    }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
-    return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
+    readCvFile(store, cv.id, controller.signal)
+      .then(async (blob) => {
+        const header = await blob.slice(0, 5).text();
+        if (controller.signal.aborted) return;
+        const type =
+          header === "%PDF-"
+            ? pdf
+            : blob.type === docx
+              ? docx
+              : "application/octet-stream";
+        url = URL.createObjectURL(blob.slice(0, blob.size, type));
+        const extension = type === pdf ? ".pdf" : type === docx ? ".docx" : "";
+        const filename = cv.name.toLowerCase().endsWith(extension)
+          ? cv.name
+          : cv.name + extension;
+        setAsset({ url, type, filename });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
   }, [store, cv.id, cv.name, cv.hasFile, attempt]);
-  return <Dialog isOpen onOpenChange={(open) => { if (!open) close(); }}>
-    <DialogTitle>{cv.name}</DialogTitle>
-    {!cv.hasFile ? <p>This version has no attached file.</p> : asset ? <div className="flex flex-wrap gap-4 text-sm text-primary">
-      {asset.type === pdf && <a href={asset.url} target="_blank" rel="noopener noreferrer" className="underline">Open PDF</a>}
-      <a href={asset.url} download={asset.filename} className="underline">Download file</a>
-    </div> : failed ? <LibraryMessage retry={() => { setFailed(false); setAttempt((n) => n + 1); }}>Could not open this file. Check your connection and access.</LibraryMessage> :
-      <output>Preparing file…</output>}
-    <div className="flex flex-wrap gap-2">
-      <Button variant="outline" onPress={() => edit("rename")}>Rename version</Button>
-      <Button variant="destructive" onPress={() => edit("remove")}>Delete version</Button>
-    </div>
-  </Dialog>;
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <DialogPopup>
+        <DialogHeader>
+          <DialogTitle>{cv.name}</DialogTitle>
+        </DialogHeader>
+        <DialogPanel className="grid gap-4">
+          {!cv.hasFile ? (
+            <p>This version has no attached file.</p>
+          ) : asset ? (
+            <div className="flex flex-wrap gap-4 text-sm text-primary">
+              {asset.type === pdf && (
+                <a
+                  href={asset.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  Open PDF
+                </a>
+              )}
+              <a
+                href={asset.url}
+                download={asset.filename}
+                className="underline"
+              >
+                Download file
+              </a>
+            </div>
+          ) : failed ? (
+            <LibraryMessage
+              retry={() => {
+                setFailed(false);
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Could not open this file. Check your connection and access.
+            </LibraryMessage>
+          ) : (
+            <output>Preparing file…</output>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => edit("rename")}>
+              Rename version
+            </Button>
+            <Button variant="destructive" onClick={() => edit("remove")}>
+              Delete version
+            </Button>
+          </div>
+        </DialogPanel>
+      </DialogPopup>
+    </Dialog>
+  );
 }
 
 export function CvLibrary() {
@@ -95,18 +259,68 @@ export function CvLibrary() {
 function CvList({ store }: { store: BoardStore }) {
   const query = useQuery(cvsOptions(store));
   const [operation, setOperation] = useState<Operation>();
-  return <>
-    <PageHeading title="CVs" action={<Button onPress={() => setOperation({ kind: "upload" })}>Upload CV</Button>} />
-    {query.isPending ? <LibraryMessage>Loading CVs…</LibraryMessage> : query.isError ?
-      <LibraryMessage retry={() => void query.refetch()}>Could not load your CVs.</LibraryMessage> : query.data.length === 0 ?
-      <LibraryMessage>Upload your first CV as a PDF or Word document.</LibraryMessage> :
-      <ul className="grid gap-3">{query.data.map((cv) => <li key={cv.id} className="panel flex min-w-0 flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0"><h2><Button variant="link" aria-label={"Open " + cv.name}
-          onPress={() => setOperation({ kind: "open", cv })}>{cv.name}</Button></h2>
-          <p className="text-sm text-muted-foreground">{new Date(cv.createdAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</p></div>
-      </li>)}</ul>}
-    {operation && (operation.kind === "open" ? <CvDetails store={store} cv={operation.cv} close={() => setOperation(undefined)}
-      edit={(kind) => setOperation({ kind, cv: operation.cv })} /> :
-      <CvEditor store={store} operation={operation} close={() => setOperation(undefined)} />)}
-  </>;
+  return (
+    <>
+      <PageHeading
+        title="CVs"
+        action={
+          <Button onClick={() => setOperation({ kind: "upload" })}>
+            Upload CV
+          </Button>
+        }
+      />
+      {query.isPending ? (
+        <LibraryMessage>Loading CVs…</LibraryMessage>
+      ) : query.isError ? (
+        <LibraryMessage retry={() => void query.refetch()}>
+          Could not load your CVs.
+        </LibraryMessage>
+      ) : query.data.length === 0 ? (
+        <LibraryMessage>
+          Upload your first CV as a PDF or Word document.
+        </LibraryMessage>
+      ) : (
+        <ul className="grid gap-3">
+          {query.data.map((cv) => (
+            <li
+              key={cv.id}
+              className="panel flex min-w-0 flex-wrap items-center justify-between gap-4"
+            >
+              <div className="min-w-0">
+                <h2>
+                  <Button
+                    variant="link"
+                    aria-label={"Open " + cv.name}
+                    onClick={() => setOperation({ kind: "open", cv })}
+                  >
+                    {cv.name}
+                  </Button>
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {new Date(cv.createdAt).toLocaleDateString(undefined, {
+                    dateStyle: "medium",
+                  })}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {operation &&
+        (operation.kind === "open" ? (
+          <CvDetails
+            store={store}
+            cv={operation.cv}
+            close={() => setOperation(undefined)}
+            edit={(kind) => setOperation({ kind, cv: operation.cv })}
+          />
+        ) : (
+          <CvEditor
+            store={store}
+            operation={operation}
+            close={() => setOperation(undefined)}
+          />
+        ))}
+    </>
+  );
 }

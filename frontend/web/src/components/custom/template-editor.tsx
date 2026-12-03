@@ -1,11 +1,25 @@
+import { toast } from "sonner";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { BoardStore } from "../../data/jobs";
-import { removeTemplate, saveTemplate, templatesOptions, type Template } from "../../data/templates";
+import {
+  removeTemplate,
+  saveTemplate,
+  templatesOptions,
+  type Template,
+} from "../../data/templates";
 import { LibraryDialog, LibraryField } from "./library-fields";
 
-export function TemplateEditor({ store, template, remove = false, close }: {
-  store: BoardStore; template?: Template; remove?: boolean; close: () => void;
+export function TemplateEditor({
+  store,
+  template,
+  remove = false,
+  close,
+}: {
+  store: BoardStore;
+  template?: Template;
+  remove?: boolean;
+  close: () => void;
 }) {
   const [title, setTitle] = useState(template?.title ?? "");
   const [subject, setSubject] = useState(template?.subject ?? "");
@@ -16,23 +30,94 @@ export function TemplateEditor({ store, template, remove = false, close }: {
   const mutation = useMutation({
     mutationFn: async () => {
       if (remove && template) return removeTemplate(store, template.id);
-      await saveTemplate(store, { title: title.trim(), subject: subject.trim() || undefined, body,
-        tags: [...new Set(tags.split(",").map((tag) => tag.trim()).filter(Boolean))] }, template?.id);
+      await saveTemplate(
+        store,
+        {
+          title: title.trim(),
+          subject: subject.trim() || undefined,
+          body,
+          tags: [
+            ...new Set(
+              tags
+                .split(",")
+                .map((tag) => tag.trim())
+                .filter(Boolean),
+            ),
+          ],
+        },
+        template?.id,
+      );
     },
-    onSuccess: async () => { await cache.invalidateQueries({ queryKey: templatesOptions(store).queryKey }); close(); },
+    onError: () => toast.error("Could not save this change."),
+    onSuccess: async () => {
+      toast.success(remove ? "Template deleted." : "Template saved.");
+      await cache.invalidateQueries({
+        queryKey: templatesOptions(store).queryKey,
+      });
+      close();
+    },
   });
-  return <LibraryDialog title={remove ? "Delete template?" : template ? "Edit template" : "New template"}
-    busy={mutation.isPending} close={close} destructive={remove} action={remove ? "Delete template" : "Save template"}
-    error={error || (mutation.isError ? "Could not save this change. Try again." : "")}
-    submit={() => {
-      if (!remove && (!title.trim() || !body.trim())) { setError("Enter a title and message."); return; }
-      setError(""); mutation.mutate();
-    }}>
-    {remove ? <p>Delete “{template?.title}”? This cannot be undone.</p> : <>
-      <LibraryField label="Title" placeholder="Interview follow-up" value={title} onChange={setTitle} required />
-      <LibraryField label="Subject (optional)" placeholder="Thank you for our conversation" value={subject} onChange={setSubject} />
-      <LibraryField multiline label="Message" placeholder={"Hi [name],\n\nThank you for taking the time to meet with me."} value={body} onChange={setBody} required />
-      <LibraryField label="Tags (comma-separated)" placeholder="Follow-up, Interview" value={tags} onChange={setTags} />
-    </>}
-  </LibraryDialog>;
+  return (
+    <LibraryDialog
+      title={
+        remove
+          ? "Delete template?"
+          : template
+            ? "Edit template"
+            : "New template"
+      }
+      busy={mutation.isPending}
+      close={close}
+      destructive={remove}
+      action={remove ? "Delete template" : "Save template"}
+      error={
+        error ||
+        (mutation.isError ? "Could not save this change. Try again." : "")
+      }
+      submit={() => {
+        if (!remove && (!title.trim() || !body.trim())) {
+          setError("Enter a title and message.");
+          return;
+        }
+        setError("");
+        mutation.mutate();
+      }}
+    >
+      {remove ? (
+        <p>Delete “{template?.title}”? This cannot be undone.</p>
+      ) : (
+        <>
+          <LibraryField
+            label="Title"
+            placeholder="Interview follow-up"
+            value={title}
+            onChange={setTitle}
+            required
+          />
+          <LibraryField
+            label="Subject (optional)"
+            placeholder="Thank you for our conversation"
+            value={subject}
+            onChange={setSubject}
+          />
+          <LibraryField
+            multiline
+            label="Message"
+            placeholder={
+              "Hi [name],\n\nThank you for taking the time to meet with me."
+            }
+            value={body}
+            onChange={setBody}
+            required
+          />
+          <LibraryField
+            label="Tags (comma-separated)"
+            placeholder="Follow-up, Interview"
+            value={tags}
+            onChange={setTags}
+          />
+        </>
+      )}
+    </LibraryDialog>
+  );
 }

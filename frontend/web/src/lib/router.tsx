@@ -16,7 +16,7 @@ export const router = createRouter({
       <h1>Workspace unavailable</h1>
       <p>Check your connection and try again.</p>
       <Button variant="outline"
-        onPress={() => {
+        onClick={() => {
           reset();
           void router.invalidate();
         }}

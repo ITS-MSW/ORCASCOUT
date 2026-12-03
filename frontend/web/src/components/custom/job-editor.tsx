@@ -5,8 +5,13 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { Label, TextField } from "react-aria-components";
-import { Dialog, DialogTitle, DialogDescription } from "../ui/dialog";
+import { Field, FieldLabel } from "../ui/field";
+import {
+  Dialog,
+  DialogPopup,
+  DialogTitle,
+  DialogDescription,
+} from "../ui/dialog";
 import { Textarea } from "../ui/textarea";
 import { SelectItem } from "../ui/select";
 import { PickerField } from "./picker-field";
@@ -26,18 +31,16 @@ const textFields = {
 function JobField({ name, job }: { name: keyof typeof textFields; job?: Job }) {
   const [label, placeholder] = textFields[name];
   return (
-    <TextField
-      className="grid min-w-0 gap-1.5"
-      name={name}
-      defaultValue={job?.[name] ?? ""}
-      isRequired={name === "title" || name === "companyName"}
-    >
-      <Label>{label}</Label>
+    <Field>
+      <FieldLabel>{label}</FieldLabel>
       <Input
+        name={name}
+        defaultValue={job?.[name] ?? ""}
+        required={name === "title" || name === "companyName"}
         placeholder={placeholder}
         inputMode={name === "url" ? "url" : "text"}
       />
-    </TextField>
+    </Field>
   );
 }
 const addedDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -162,226 +165,227 @@ export default function JobEditor({
     : [];
   return (
     <Dialog
-      isOpen
-      isDismissable={!busy}
-      showCloseButton={false}
-      className={view === "delete" ? undefined : "sm:max-w-xl"}
+      open
+      disablePointerDismissal={busy}
       onOpenChange={(open) => {
         if (!open && !busy) close();
       }}
     >
-      <div className="@container grid max-h-[calc(100dvh-4rem)] min-w-0 grid-rows-[minmax(0,1fr)_auto]">
-        <div
-          ref={content}
-          className="grid min-w-0 content-start gap-6 overflow-y-auto overscroll-contain p-1 @md:p-2"
-        >
-          <header className="grid items-start gap-3 @sm:grid-cols-[minmax(0,1fr)_auto]">
-            <div className="min-w-0 space-y-1.5 wrap-anywhere">
-              <DialogTitle>
-                <span className="block text-xl leading-tight font-semibold tracking-tight @sm:text-2xl">
-                  {view === "delete"
-                    ? "Delete application?"
-                    : view === "edit"
-                      ? job
-                        ? "Edit application"
-                        : "Add a job"
-                      : job?.title}
-                </span>
-              </DialogTitle>
-              {job && view === "details" && (
-                <DialogDescription>{job.companyName}</DialogDescription>
-              )}
-            </div>
-            {job && view === "details" && (
-              <PickerField
-                layout="field"
-                label="Stage"
-                placeholder="Choose a stage"
-                value={stage}
-                isDisabled={busy}
-                onChange={(value) => {
-                  if (typeof value === "string") setStage(value);
-                }}
-              >
-                {[...new Set([...stages, job.status])].map((s) => (
-                  <SelectItem key={s} id={s}>
-                    {stageName(s)}
-                  </SelectItem>
-                ))}
-              </PickerField>
-            )}
-          </header>
-          {view === "delete" && job ? (
-            <DialogDescription>
-              <span className="wrap-anywhere">
-                {job.title} at {job.companyName} will be removed from your
-                board.
-              </span>
-            </DialogDescription>
-          ) : view === "details" && job ? (
-            <>
-              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-5 gap-y-4">
-                {facts.map(
-                  ([name, value]) =>
-                    value && (
-                      <div
-                        key={name}
-                        className="grid min-w-0 content-start gap-1"
-                      >
-                        <dt className="text-xs text-muted-foreground">
-                          {name}
-                        </dt>
-                        <dd className="font-medium whitespace-pre-wrap wrap-anywhere">
-                          {value}
-                        </dd>
-                      </div>
-                    ),
+      <DialogPopup
+        showCloseButton={false}
+        className={view === "delete" ? undefined : "sm:max-w-xl"}
+      >
+        <div className="@container grid max-h-[calc(100dvh-4rem)] min-w-0 grid-rows-[minmax(0,1fr)_auto]">
+          <div
+            ref={content}
+            className="grid min-w-0 content-start gap-6 overflow-y-auto overscroll-contain p-5 pb-1 @sm:p-6 @sm:pb-2"
+          >
+            <header className="grid items-start gap-3 @sm:grid-cols-[minmax(0,1fr)_auto]">
+              <div className="min-w-0 space-y-1.5 wrap-anywhere">
+                <DialogTitle>
+                  <span className="block text-xl leading-tight font-semibold tracking-tight @sm:text-2xl">
+                    {view === "delete"
+                      ? "Delete application?"
+                      : view === "edit"
+                        ? job
+                          ? "Edit application"
+                          : "Add a job"
+                        : job?.title}
+                  </span>
+                </DialogTitle>
+                {job && view === "details" && (
+                  <DialogDescription>{job.companyName}</DialogDescription>
                 )}
-              </dl>
-              {listing && (
-                <a
-                  href={listing}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-link justify-self-start"
-                >
-                  Open original listing
-                </a>
-              )}
-              {job.notes && (
-                <section className="grid gap-1.5">
-                  <h3 className="text-sm font-medium">Notes</h3>
-                  <p className="whitespace-pre-wrap wrap-anywhere">
-                    {job.notes}
-                  </p>
-                </section>
-              )}
-              <JobConnection job={job} />
-            </>
-          ) : (
-            <form id={formId} onSubmit={submit} className="grid gap-5">
-              <div className="grid items-end gap-4 @sm:grid-cols-2">
-                <JobField name="title" job={job} />
-                <JobField name="companyName" job={job} />
               </div>
-              <div className="grid items-end gap-4 @sm:grid-cols-2">
-                <JobField name="location" job={job} />
+              {job && view === "details" && (
                 <PickerField
                   layout="field"
-                  label="Work arrangement"
-                  placeholder="Choose a work arrangement"
-                  name="remoteType"
-                  defaultValue={job?.remoteType || null}
+                  label="Stage"
+                  placeholder="Choose a stage"
+                  value={stage}
+                  isDisabled={busy}
+                  onChange={(value) => {
+                    if (typeof value === "string") setStage(value);
+                  }}
                 >
-                  <SelectItem id="">Not specified</SelectItem>
-                  {job?.remoteType &&
-                    !Object.hasOwn(arrangements, job.remoteType) && (
-                      <SelectItem id={job.remoteType}>
-                        {job.remoteType}
-                      </SelectItem>
-                    )}
-                  {Object.entries(arrangements).map(([value, label]) => (
-                    <SelectItem key={value} id={value}>
-                      {label}
+                  {[...new Set([...stages, job.status])].map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {stageName(s)}
                     </SelectItem>
                   ))}
                 </PickerField>
-                <JobField name="salary" job={job} />
-              </div>
-              <JobField name="url" job={job} />
-              <TextField
-                className="grid min-w-0 gap-1.5"
-                name="notes"
-                defaultValue={job?.notes ?? ""}
-              >
-                <Label>Notes</Label>
-                <Textarea
-                  rows={3}
-                  placeholder="Follow up with the hiring manager on Friday"
-                />
-              </TextField>
-            </form>
-          )}
-        </div>
-        <footer className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border px-1 pt-4 @md:px-2">
-          {error && (
-            <p role="alert" className="basis-full text-destructive">
-              {error}
-            </p>
-          )}
-          {view === "details" && job ? (
-            <>
-              <div className="me-auto">
-                <Button
-                  ref={deleteAction}
-                  variant="ghost"
-                  isDisabled={busy}
-                  onPress={() => show("delete")}
-                >
-                  Delete
+              )}
+            </header>
+            {view === "delete" && job ? (
+              <DialogDescription>
+                <span className="wrap-anywhere">
+                  {job.title} at {job.companyName} will be removed from your
+                  board.
+                </span>
+              </DialogDescription>
+            ) : view === "details" && job ? (
+              <>
+                <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-5 gap-y-4">
+                  {facts.map(
+                    ([name, value]) =>
+                      value && (
+                        <div
+                          key={name}
+                          className="grid min-w-0 content-start gap-1"
+                        >
+                          <dt className="text-xs text-muted-foreground">
+                            {name}
+                          </dt>
+                          <dd className="font-medium whitespace-pre-wrap wrap-anywhere">
+                            {value}
+                          </dd>
+                        </div>
+                      ),
+                  )}
+                </dl>
+                {listing && (
+                  <a
+                    href={listing}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-link justify-self-start"
+                  >
+                    Open original listing
+                  </a>
+                )}
+                {job.notes && (
+                  <section className="grid gap-1.5">
+                    <h3 className="text-sm font-medium">Notes</h3>
+                    <p className="whitespace-pre-wrap wrap-anywhere">
+                      {job.notes}
+                    </p>
+                  </section>
+                )}
+                <JobConnection job={job} />
+              </>
+            ) : (
+              <form id={formId} onSubmit={submit} className="grid gap-5">
+                <div className="grid items-end gap-4 @sm:grid-cols-2">
+                  <JobField name="title" job={job} />
+                  <JobField name="companyName" job={job} />
+                </div>
+                <div className="grid items-end gap-4 @sm:grid-cols-2">
+                  <JobField name="location" job={job} />
+                  <PickerField
+                    layout="field"
+                    label="Work arrangement"
+                    placeholder="Choose a work arrangement"
+                    name="remoteType"
+                    defaultValue={job?.remoteType || null}
+                  >
+                    <SelectItem value="">Not specified</SelectItem>
+                    {job?.remoteType &&
+                      !Object.hasOwn(arrangements, job.remoteType) && (
+                        <SelectItem value={job.remoteType}>
+                          {job.remoteType}
+                        </SelectItem>
+                      )}
+                    {Object.entries(arrangements).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ))}
+                  </PickerField>
+                  <JobField name="salary" job={job} />
+                </div>
+                <JobField name="url" job={job} />
+                <Field>
+                  <FieldLabel>Notes</FieldLabel>
+                  <Textarea
+                    name="notes"
+                    defaultValue={job?.notes ?? ""}
+                    rows={3}
+                    placeholder="Follow up with the hiring manager on Friday"
+                  />
+                </Field>
+              </form>
+            )}
+          </div>
+          <footer className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-4 @md:px-6">
+            {error && (
+              <p role="alert" className="basis-full text-destructive">
+                {error}
+              </p>
+            )}
+            {view === "details" && job ? (
+              <>
+                <div className="me-auto">
+                  <Button
+                    ref={deleteAction}
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => show("delete")}
+                  >
+                    Delete
+                  </Button>
+                </div>
+                <Button variant="outline" disabled={busy} onClick={close}>
+                  Close
                 </Button>
-              </div>
-              <Button variant="outline" isDisabled={busy} onPress={close}>
-                Close
-              </Button>
-              {dirtyStage ? (
+                {dirtyStage ? (
+                  <Button
+                    ref={editAction}
+                    disabled={busy}
+                    onClick={() =>
+                      void run(async () => {
+                        await move(job.id, stage);
+                        close();
+                      })
+                    }
+                  >
+                    {busy ? "Saving…" : "Save stage"}
+                  </Button>
+                ) : (
+                  <Button ref={editAction} onClick={() => show("edit")}>
+                    Edit application
+                  </Button>
+                )}
+              </>
+            ) : view === "delete" && job ? (
+              <>
                 <Button
-                  ref={editAction}
-                  isDisabled={busy}
-                  onPress={() =>
+                  ref={safeAction}
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => show("details")}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={busy}
+                  onClick={() =>
                     void run(async () => {
-                      await move(job.id, stage);
+                      await remove(job.id);
                       close();
                     })
                   }
                 >
-                  {busy ? "Saving…" : "Save stage"}
+                  Delete application
                 </Button>
-              ) : (
-                <Button ref={editAction} onPress={() => show("edit")}>
-                  Edit application
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => (job ? show("details") : close())}
+                >
+                  Cancel
                 </Button>
-              )}
-            </>
-          ) : view === "delete" && job ? (
-            <>
-              <Button
-                ref={safeAction}
-                variant="outline"
-                isDisabled={busy}
-                onPress={() => show("details")}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="destructive"
-                isDisabled={busy}
-                onPress={() =>
-                  void run(async () => {
-                    await remove(job.id);
-                    close();
-                  })
-                }
-              >
-                Delete application
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                variant="outline"
-                isDisabled={busy}
-                onPress={() => (job ? show("details") : close())}
-              >
-                Cancel
-              </Button>
-              <Button form={formId} type="submit" isDisabled={busy}>
-                {busy ? "Saving…" : job ? "Save changes" : "Add job"}
-              </Button>
-            </>
-          )}
-        </footer>
-      </div>
+                <Button form={formId} type="submit" disabled={busy}>
+                  {busy ? "Saving…" : job ? "Save changes" : "Add job"}
+                </Button>
+              </>
+            )}
+          </footer>
+        </div>
+      </DialogPopup>
     </Dialog>
   );
 }

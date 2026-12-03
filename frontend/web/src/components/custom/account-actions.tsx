@@ -7,14 +7,14 @@ export function AccountActions() {
   return (
     <div className="flex flex-wrap items-center gap-3">
       {w.signIn && (
-        <Button variant="outline" onPress={w.signIn}>
+        <Button variant="outline" onClick={w.signIn}>
           Sign in
         </Button>
       )}
       {w.signOut && (
         <Button
           variant="outline"
-          onPress={() => {
+          onClick={() => {
             void w
               .signOut?.()
               .catch(() => setError("Sign-out failed. Try again."));

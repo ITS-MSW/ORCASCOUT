@@ -1,11 +1,19 @@
 # Component sources
 
-The board adapts [BoardUI's project-board template](https://github.com/Imfa-Solutions/boardui/tree/065ad9a2d1dad61b15fbbb29f72f7c9d8ba7caf7/components/application/project-board). OrcaScout has separate permission to publish this Pro template adaptation in this repository. BoardUI retains ownership of the upstream source. See the [BoardUI license](https://www.boardui.com/license). The original checkout stays under the ignored `inspo/boardui` directory.
+The Jobs, Profile, Appearance and Dashboard screens use [Devl registry source](https://devl.dev/docs). Each registry statement below names the unmodified UTF-8 source file by SHA-256. The installed files under `src/components/devl` adapt these screens to OrcaScout's data and navigation.
 
-- `project-board.tsx` supplies BoardColumn, SortableTicket, TicketPresence, TicketCard, collision detection, drag dimensions, sensors, auto-scroll and the portaled drop overlay. Cards use job titles, companies and locations. Dragging between stages previews the move and saves the job status on drop. Within-stage ordering follows the source records. The card editor also exposes a stage selector.
-- `project-board-empty-state.tsx` supplies the layered vector artwork, timing and reduced-motion behavior.
-- The template's sample tickets, people, teams, priorities, notification feed, capacity limits and project filters have no equivalents in the saved job model.
+| Registry entry | Use in OrcaScout | Upstream source SHA-256 |
+| --- | --- | --- |
+| [Kanban board](https://devl.dev/r/kanban-board.json) | Application cards and stage lanes on Jobs | `efb2622f710465dff4a5c9b51fad1e9518d9306f178138367d574f96dabba3a3` |
+| [Issue tracker](https://devl.dev/r/issue-tracker.json) | A list over the same applications and job editor | `d00182a88f994e5ef84465763da552a7fb42d0ddd1e387b97481e362e59abf8e` |
+| [Appearance settings](https://devl.dev/r/appearance-settings.json) | Theme previews and workspace text size | `65dd0517843d1b1470c9bffcf992d21b3c4ac02954cd7abe12dd0afa775bc5fa` |
+| [Profile settings](https://devl.dev/r/profile-settings.json) | Account fields, edit indicators and timezone clock | `746dba301b900574b41e700f5b002a6d3a6e139c66fd3c5961bae5ae80d41f4c` |
+| [Money](https://devl.dev/r/money.json) | Dashboard activity chart with application counts, dates and stage filter | `22bbbd489585a31d0f735c3c9d6fc21dd509422f20bad6739eee09656c208983` |
 
-Forms use the official shadcn React Aria Nova Button, Input, Textarea, Checkbox, Dialog and Select. Select uses the registry's Popover and InputGroup. The files in `src/components/ui` retain their upstream contents. Vite and TypeScript resolve the registry's icon placeholder to Keyline duotone icons and its class merger to the app's `cn` utility. The design check verifies the installed files against their recorded checksums. Use the stock variants and sizes in product screens. [shadcn/ui registry](https://ui.shadcn.com) · [MIT license](https://github.com/shadcn-ui/ui/blob/main/LICENSE.md).
+The previous board used the [BoardUI project-board template](https://github.com/Imfa-Solutions/boardui/tree/065ad9a2d1dad61b15fbbb29f72f7c9d8ba7caf7/components/application/project-board) under separate publishing permission for OrcaScout. [BoardUI license](https://www.boardui.com/license).
+
+OrcaScout installs [Coss UI](https://coss.com/ui/docs) from its official registry at `https://coss.com/ui/r/{name}.json`. Source imports resolve to `@/components/ui` and the shadcn class merger at `@/lib/utils`. The design check verifies those resolved sources. Stock Coss input-group forwards pointer focus from an addon to its input, and its spinner announces loading on an SVG. The two file-specific lint exceptions preserve those upstream behaviors.
+
+The directory, CV and template screens compose Coss fields, dialogs and buttons around the existing account operations. Base UI supplies keyboard selection and focus management. Sonner reports completed actions and failures. The next-themes provider retains the saved preference under `orcascout.theme`. Zustand holds the current top-bar outlet in memory; page actions unmount with their routes.
 
 Vite uses React DOM by default. With TanStack Redact 0.3.1, opening the job dialog with the stock Select raised a DOM reconciliation error. The same dialog opens under React DOM, accepts keyboard selection and closes with Escape. The optional `build:redact` script remains available for compatibility checks. Browser history deployments need an index.html fallback for app routes.

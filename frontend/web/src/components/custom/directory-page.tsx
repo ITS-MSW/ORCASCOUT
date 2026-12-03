@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Label, TextField } from "react-aria-components";
+import { Field as FormField, FieldLabel } from "../ui/field";
 import {
   directoryOptions,
   matchingEntries,
@@ -63,22 +63,25 @@ function AddressBook() {
         title="Email DB"
         action={
           <>
-            <Button onPress={() => add("contact")}>Add contact</Button>
-            <Button variant="outline" onPress={() => add("company")}>
+            <Button onClick={() => add("contact")}>Add contact</Button>
+            <Button variant="outline" onClick={() => add("company")}>
               Add company
             </Button>
           </>
         }
       />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <TextField
-          className="grid w-full max-w-md gap-1"
-          value={search}
-          onChange={setSearch}
-        >
-          <Label className="text-sm font-semibold">Search directory</Label>
-          <Input type="search" placeholder="Search by name, company or email" />
-        </TextField>
+        <FormField className="grid w-full max-w-md gap-1">
+          <FieldLabel className="text-sm font-semibold">
+            Search directory
+          </FieldLabel>
+          <Input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            type="search"
+            placeholder="Search by name, company or email"
+          />
+        </FormField>
         <fieldset className="flex flex-wrap gap-1" aria-label="Entry type">
           {Object.entries(counts).map(([label, count]) => (
             <Button
@@ -87,7 +90,7 @@ function AddressBook() {
               key={label}
               type="button"
               aria-pressed={tab === label}
-              onPress={() => setTab(label)}
+              onClick={() => setTab(label)}
             >
               {label} <span className="tabular-nums">{count}</span>
             </Button>
@@ -135,7 +138,7 @@ function AddressBook() {
                     className="panel grid min-w-0 content-start gap-2"
                   >
                     <div>
-                      <Button variant="outline" onPress={() => select(entry)}>
+                      <Button variant="outline" onClick={() => select(entry)}>
                         {entry.name}
                       </Button>
                     </div>
@@ -185,7 +188,7 @@ function AddressBook() {
           This entry is no longer available.{" "}
           <Button
             variant="link"
-            onPress={() => {
+            onClick={() => {
               select(null);
               setEditor(null);
             }}

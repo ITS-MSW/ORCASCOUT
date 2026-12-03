@@ -1,24 +1,28 @@
 @import "@fontsource-variable/inter";
 @import "tailwindcss";
+@import "tw-animate-css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
-  --color-background: oklch(0.145 0 0);
-  --color-foreground: #f0f1f2;
-  --color-muted: #262a2d;
+  --color-background: var(--dark-background);
+  --color-foreground: var(--dark-foreground);
+  --color-muted: var(--dark-muted);
   --color-muted-foreground: #a8adb3;
-  --color-primary: oklch(0.77 0.14 304.724);
+  --color-primary: var(--dark-primary);
   --color-primary-foreground: var(--color-background);
   --color-secondary: #303639;
   --color-secondary-foreground: #e6e8e9;
   --color-popover: #212527;
   --color-popover-foreground: #f3f4f4;
-  --color-border: #363b3e;
+  --color-border: var(--dark-border);
   --color-input: #454a4c;
   --color-ring: oklch(0.8 0.13 304.724);
   --color-destructive: #f79b98;
+  --color-card: var(--surface);
+  --color-card-foreground: var(--color-foreground);
+  --color-destructive-foreground: var(--color-destructive);
   --color-accent: var(--color-muted);
   --color-accent-foreground: var(--color-foreground);
   --color-scrim: #060809b8;
@@ -30,6 +34,16 @@
   --radius-2-5xl: 1.1rem;
 }
 :root {
+  --dark-primary: oklch(0.77 0.14 304.724);
+  --dark-border: #363b3e;
+  --dark-muted: #262a2d;
+  --dark-foreground: #f0f1f2;
+  --dark-background: oklch(0.145 0 0);
+  --light-primary: oklch(38% 0.16 304.724);
+  --light-border: #d9d2df;
+  --light-muted: #eeeaf1;
+  --light-foreground: #211c29;
+  --light-background: #faf9fc;
   color-scheme: dark;
   --canvas: var(--color-background);
   --surface: var(--color-background-secondary-default);
@@ -38,16 +52,6 @@
   --accent: var(--color-ring);
   --edge: var(--color-border);
   --quiet: #858e94;
-  --color-project-board-empty-panel: #222628;
-  --color-project-board-empty-back: #41474b;
-  --color-project-board-empty-middle: #555d61;
-  --color-project-board-empty-front: #768084;
-  --color-project-board-empty-detail: #30383a;
-  --applied: #9bb8f1;
-  --interview: #bfa2e1;
-  --offer: #99cac2;
-  --rejected: #d99d9c;
-  --stage-default: #a8a6bb;
   --shadow: 0 10px 30px #0003, 0 1px 3px #0004;
   --sidebar: oklch(17.146% 0.01703 301.75);
   --rail-space: 3rem;
@@ -63,34 +67,42 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --color-background: #faf9fc;
-  --color-foreground: #211c29;
-  --color-muted: #eeeaf1;
+  --color-background: var(--light-background);
+  --color-foreground: var(--light-foreground);
+  --color-muted: var(--light-muted);
   --color-muted-foreground: #605969;
-  --color-primary: oklch(38% 0.16 304.724);
+  --color-primary: var(--light-primary);
   --color-primary-foreground: oklch(0.985 0 0);
   --color-secondary: #eee8f4;
   --color-secondary-foreground: #30213e;
   --color-popover: #ffffff;
   --color-popover-foreground: #211c29;
-  --color-border: #d9d2df;
+  --color-border: var(--light-border);
   --color-input: #877e90;
   --color-ring: #694090;
   --color-destructive: #a52c3e;
   --color-background-secondary-default: #ffffff;
   --color-background-secondary-hover: #f3eff6;
-  --color-project-board-empty-panel: #edeaf2;
-  --color-project-board-empty-back: #ded9e5;
-  --color-project-board-empty-middle: #c8c1d1;
-  --color-project-board-empty-front: #afa5ba;
-  --color-project-board-empty-detail: #73687c;
   --quiet: #72687c;
-  --applied: #465fa0;
-  --interview: #835299;
-  --offer: #35756c;
-  --rejected: #a34b54;
-  --stage-default: #75697b;
   --sidebar: #fff;
+}
+[data-theme-preview="dark"] {
+  --color-background: var(--dark-background);
+  --color-foreground: var(--dark-foreground);
+  --color-muted: var(--dark-muted);
+  --color-border: var(--dark-border);
+  --color-primary: var(--dark-primary);
+  --primary: var(--color-primary);
+  --tint: var(--primary);
+}
+[data-theme-preview="light"] {
+  --color-background: var(--light-background);
+  --color-foreground: var(--light-foreground);
+  --color-muted: var(--light-muted);
+  --color-border: var(--light-border);
+  --color-primary: var(--light-primary);
+  --primary: var(--color-primary);
+  --tint: var(--primary);
 }
 #root:has(.workspace-board) {
   height: 100dvh;
@@ -107,10 +119,8 @@
   min-height: 0;
   overflow-y: hidden;
 }
-.board-foot:empty {
-  margin: 0;
-}
 * {
+  border-color: var(--color-border);
   box-sizing: border-box;
 }
 body {
@@ -173,11 +183,6 @@ p {
   flex-wrap: wrap;
   gap: 0.375rem;
   margin-inline-start: auto;
-}
-.stage-mark {
-  display: inline-block;
-  flex: none;
-  border-radius: 50%;
 }
 .rail {
   position: fixed;
@@ -285,26 +290,6 @@ h1 {
   font-weight: 560;
 }
 
-.board-tools {
-  margin: 0 0 0.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-.board-label {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-.board-label svg {
-  color: var(--subtle);
-}
-
-
-
 .board-scroll {
   overflow-x: auto;
   overscroll-behavior-inline: contain;
@@ -312,79 +297,6 @@ h1 {
 }
 .board-scroll::-webkit-scrollbar {
   display: none;
-}
-.board-grid {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(16.1rem, calc((100% - 1.8rem) / 4));
-  gap: 0.6rem;
-  height: 100%;
-  grid-template-rows: minmax(0, 1fr);
-  min-width: 100%;
-}
-.board-column {
-  border: 1px solid var(--edge);
-}
-.board-column h2 {
-  font-size: 0.86rem;
-  font-weight: 600;
-}
-.count {
-  font-variant-numeric: tabular-nums;
-  font-size: 0.75rem;
-  background: var(--color-muted);
-  color: var(--subtle);
-  border-radius: 0.4rem;
-  padding: 0.03rem 0.45rem;
-}
-.stage-mark {
-  background: var(--stage-default);
-  width: 0.5rem;
-  height: 0.5rem;
-}
-.board-column[data-stage="applied"] .stage-mark {
-  background: var(--applied);
-}
-.board-column[data-stage="interview"] .stage-mark {
-  background: var(--interview);
-}
-.board-column[data-stage="offer"] .stage-mark {
-  background: var(--offer);
-}
-.board-column[data-stage="rejected"] .stage-mark {
-  background: var(--rejected);
-}
-.text-body-2-medium {
-  font-size: 0.75rem;
-}
-.text-text-tertiary {
-  color: var(--subtle);
-}
-.board-foot {
-  display: block;
-  margin-top: 0.25rem;
-  color: var(--subtle);
-  font-size: 0.74rem;
-}
-.job-card {
-  background: var(--color-popover);
-  color: var(--text);
-  border: 1px solid var(--edge);
-  box-shadow: var(--shadow);
-  cursor: grab;
-}
-.job-card:active {
-  cursor: grabbing;
-}
-.job-card strong {
-  font-size: 0.9rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.company,
-.job-card strong + span {
-  font-size: 0.77rem;
-  color: var(--subtle);
 }
 
 .editor {
@@ -431,22 +343,12 @@ h1 {
     padding: 0.25rem;
   }
 
-  .board-grid {
-    grid-auto-columns: min(77vw, 18rem);
-  }
-  .board-tools {
-    margin-top: 0;
-  }
   .page-heading p {
     font-size: 0.82rem;
   }
 
-
   .board-scroll {
     scroll-snap-type: x proximity;
-  }
-  .board-column {
-    scroll-snap-align: start;
   }
 }
 @media (max-width: 480px) {

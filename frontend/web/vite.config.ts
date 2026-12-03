@@ -9,9 +9,6 @@ import { redact } from "@tanstack/redact/vite";
 export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
-      "@/registry/aria-nova/ui": fileURLToPath(new URL("./src/components/ui", import.meta.url)),
-      "@/app/(create)/components/icon-placeholder": fileURLToPath(new URL("./src/lib/registry-icon.tsx", import.meta.url)),
-      cn: fileURLToPath(new URL("./src/lib/cn.ts", import.meta.url)),
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },

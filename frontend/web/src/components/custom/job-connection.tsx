@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { directoryOptions } from "../../data/directory";
 import { jobsOptions, type DirectoryLink, type Job } from "../../data/jobs";
 import { useWorkspace } from "../../lib/workspace";
-import { SelectGroup, SelectItem, SelectLabel } from "../ui/select";
+import { SelectGroup, SelectItem, SelectGroupLabel } from "../ui/select";
 import { PickerField } from "./picker-field";
 import { Copy, Mail, User } from "@keyline-icons/react/duotone";
 import { Button } from "../ui/button";
@@ -65,8 +65,8 @@ export function JobConnection({ job }: { job: Job }) {
           variant="outline"
           aria-expanded={expanded}
           aria-controls={panelId}
-          isDisabled={busy}
-          onPress={() => setExpanded(!expanded)}
+          disabled={busy}
+          onClick={() => setExpanded(!expanded)}
         >
           {expanded ? "Done" : hasLink ? "Manage" : "Link entry"}
         </Button>
@@ -95,7 +95,7 @@ export function JobConnection({ job }: { job: Job }) {
                     variant="ghost"
                     size="icon-xs"
                     aria-label={`Copy email ${email}`}
-                    onPress={() => void copy(email)}
+                    onClick={() => void copy(email)}
                   >
                     <Copy aria-hidden />
                   </Button>
@@ -121,7 +121,7 @@ export function JobConnection({ job }: { job: Job }) {
           <Button
             variant="outline"
             size="sm"
-            onPress={() => void directory.refetch()}
+            onClick={() => void directory.refetch()}
           >
             Retry loading connections
           </Button>
@@ -145,21 +145,21 @@ export function JobConnection({ job }: { job: Job }) {
                 if (target) void choose(target);
               }}
             >
-              <SelectItem id="">No connection</SelectItem>
+              <SelectItem value="">No connection</SelectItem>
               {hasLink && !current && (
-                <SelectItem id="unavailable" isDisabled>
+                <SelectItem value="unavailable" disabled>
                   Unavailable entry
                 </SelectItem>
               )}
               {(["contact", "company"] as const).map((kind) => (
                 <SelectGroup key={kind}>
-                  <SelectLabel>
+                  <SelectGroupLabel>
                     {kind === "contact" ? "Contacts" : "Companies"}
-                  </SelectLabel>
+                  </SelectGroupLabel>
                   {entries
                     .filter((e) => e.kind === kind)
                     .map((entry) => (
-                      <SelectItem key={key(entry)} id={key(entry)}>
+                      <SelectItem key={key(entry)} value={key(entry)}>
                         {entry.name}
                       </SelectItem>
                     ))}
@@ -171,16 +171,16 @@ export function JobConnection({ job }: { job: Job }) {
                 <Button
                   size="sm"
                   variant="outline"
-                  isDisabled={busy}
-                  onPress={() => setCreating("contact")}
+                  disabled={busy}
+                  onClick={() => setCreating("contact")}
                 >
                   New contact
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  isDisabled={busy}
-                  onPress={() => setCreating("company")}
+                  disabled={busy}
+                  onClick={() => setCreating("company")}
                 >
                   New company
                 </Button>

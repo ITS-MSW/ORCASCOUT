@@ -1,6 +1,7 @@
+import { toast } from "sonner";
 import { useState, type FormEvent, type HTMLInputTypeAttribute } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { Label, TextField } from "react-aria-components";
+import { Field as FormField, FieldLabel } from "../ui/field";
 import {
   directoryOptions,
   saveCompany,
@@ -8,7 +9,13 @@ import {
   type DirectoryEntry,
 } from "../../data/directory";
 import { useWorkspace } from "../../lib/workspace";
-import { Dialog, DialogTitle } from "../ui/dialog";
+import {
+  Dialog,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from "../ui/dialog";
 import { Input } from "../ui/input";
 import { SelectItem } from "../ui/select";
 import { PickerField } from "./picker-field";
@@ -33,21 +40,17 @@ function Field({
   multiple?: boolean;
 }) {
   return (
-    <TextField
-      className="grid gap-1"
-      name={name}
-      defaultValue={value ?? ""}
-      isRequired={required}
-      type={type}
-    >
-      <Label>{label}</Label>
+    <FormField className="grid gap-1">
+      <FieldLabel>{label}</FieldLabel>
       <Input
+        name={name}
+        defaultValue={value ?? ""}
         type={type}
         required={required}
         multiple={multiple}
         placeholder={placeholder}
       />
-    </TextField>
+    </FormField>
   );
 }
 
@@ -146,8 +149,10 @@ export function DirectoryEditor({
       await cache.invalidateQueries({
         queryKey: directoryOptions(store).queryKey,
       });
+      toast.success(kind === "contact" ? "Contact saved." : "Company saved.");
       onSaved(id);
     } catch {
+      toast.error("Could not save this entry.");
       setError(
         "Could not save this entry. Check your connection and try again.",
       );
@@ -157,113 +162,135 @@ export function DirectoryEditor({
   }
   return (
     <Dialog
-      isOpen
-      showCloseButton={false}
-      isDismissable={!busy}
+      open
       onOpenChange={(open) => {
         if (!open && !busy) onClose();
       }}
     >
-      <DialogTitle>
-        {entry ? "Edit" : "Add"} {kind}
-      </DialogTitle>
-      <form
-        className="grid max-h-[70dvh] gap-3 overflow-y-auto"
-        onSubmit={submit}
-      >
-        <Field
-          name="name"
-          label={kind === "company" ? "Company name" : "Full name"}
-          value={entry?.name}
-          placeholder={kind === "company" ? "Northstar Studio" : "Alex Morgan"}
-          required
-        />
-        {kind === "company" ? (
-          <>
+      <DialogPopup showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>
+            {entry ? "Edit" : "Add"} {kind}
+          </DialogTitle>
+        </DialogHeader>
+        <DialogPanel className="grid gap-4">
+          <form
+            className="grid max-h-[70dvh] gap-3 overflow-y-auto"
+            onSubmit={submit}
+          >
             <Field
-              name="emails"
-              label="Email addresses (comma-separated)"
-              type="email"
-              value={company?.emails.join(", ")}
-              placeholder="careers@example.com, team@example.com"
-              multiple
+              name="name"
+              label={kind === "company" ? "Company name" : "Full name"}
+              value={entry?.name}
+              placeholder={
+                kind === "company" ? "Northstar Studio" : "Alex Morgan"
+              }
               required
             />
+            {kind === "company" ? (
+              <>
+                <Field
+                  name="emails"
+                  label="Email addresses (comma-separated)"
+                  type="email"
+                  value={company?.emails.join(", ")}
+                  placeholder="careers@example.com, team@example.com"
+                  multiple
+                  required
+                />
+                <Field
+                  name="profiles"
+                  label="LinkedIn URLs (comma-separated)"
+                  value={company?.linkedInProfiles?.join(", ")}
+                  placeholder="https://www.linkedin.com/company/northstar"
+                />
+              </>
+            ) : (
+              <>
+                <Field
+                  name="email"
+                  label="Email"
+                  type="email"
+                  value={contact?.email}
+                  placeholder="alex@example.com"
+                />
+                <PickerField
+                  label="Company"
+                  placeholder="Choose a company (optional)"
+                  name="company"
+                  defaultValue={contact?.companyId || null}
+                >
+                  <SelectItem value="">No company</SelectItem>
+                  {contact?.companyId &&
+                    !data.companies.some(
+                      (item) => item.id === contact.companyId,
+                    ) && (
+                      <SelectItem value={contact.companyId} disabled>
+                        Unavailable company
+                      </SelectItem>
+                    )}
+                  {data.companies.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </PickerField>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    name="position"
+                    label="Position"
+                    value={contact?.position}
+                    placeholder="Recruiter"
+                  />
+                  <Field
+                    name="phone"
+                    type="tel"
+                    label="Phone"
+                    value={contact?.phone}
+                    placeholder="+1 202 555 0100"
+                  />
+                </div>
+                <Field
+                  name="profile"
+                  label="LinkedIn URL"
+                  type="url"
+                  value={contact?.linkedIn}
+                  placeholder="https://www.linkedin.com/in/alex"
+                />
+              </>
+            )}
             <Field
-              name="profiles"
-              label="LinkedIn URLs (comma-separated)"
-              value={company?.linkedInProfiles?.join(", ")}
-              placeholder="https://www.linkedin.com/company/northstar"
+              name="tags"
+              label="Tags (comma-separated)"
+              value={entry?.tags?.join(", ")}
+              placeholder="Recruiting, design"
             />
-          </>
-        ) : (
-          <>
-            <Field
-              name="email"
-              label="Email"
-              type="email"
-              value={contact?.email}
-              placeholder="alex@example.com"
-            />
-            <PickerField label="Company" placeholder="Choose a company (optional)"
-              name="company" defaultValue={contact?.companyId || null}>
-              <SelectItem id="">No company</SelectItem>
-              {contact?.companyId && !data.companies.some((item) => item.id === contact.companyId) && (
-                <SelectItem id={contact.companyId} isDisabled>Unavailable company</SelectItem>
-              )}
-              {data.companies.map((item) => (
-                <SelectItem key={item.id} id={item.id}>{item.name}</SelectItem>
-              ))}
-            </PickerField>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                name="position"
-                label="Position"
-                value={contact?.position}
-                placeholder="Recruiter"
+            <FormField className="grid gap-1">
+              <FieldLabel>Notes</FieldLabel>
+              <Textarea
+                name="notes"
+                defaultValue={entry?.notes ?? ""}
+                rows={3}
+                placeholder="Add a note"
               />
-              <Field
-                name="phone"
-                type="tel"
-                label="Phone"
-                value={contact?.phone}
-                placeholder="+1 202 555 0100"
-              />
+            </FormField>
+            {error && <p role="alert">{error}</p>}
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={onClose}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={busy}>
+                {entry ? "Save changes" : `Add ${kind}`}
+              </Button>
             </div>
-            <Field
-              name="profile"
-              label="LinkedIn URL"
-              type="url"
-              value={contact?.linkedIn}
-              placeholder="https://www.linkedin.com/in/alex"
-            />
-          </>
-        )}
-        <Field
-          name="tags"
-          label="Tags (comma-separated)"
-          value={entry?.tags?.join(", ")}
-          placeholder="Recruiting, design"
-        />
-        <TextField className="grid gap-1" name="notes" defaultValue={entry?.notes ?? ""}>
-          <Label>Notes</Label>
-          <Textarea rows={3} placeholder="Add a note" />
-        </TextField>
-        {error && <p role="alert">{error}</p>}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            isDisabled={busy}
-            onPress={onClose}
-          >
-            Cancel
-          </Button>
-          <Button type="submit" isDisabled={busy}>
-            {entry ? "Save changes" : `Add ${kind}`}
-          </Button>
-        </div>
-      </form>
+          </form>
+        </DialogPanel>
+      </DialogPopup>
     </Dialog>
   );
 }

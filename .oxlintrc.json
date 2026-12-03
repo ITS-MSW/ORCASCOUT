@@ -25,14 +25,19 @@
   ],
   "overrides": [
     {
-      "files": ["frontend/web/src/components/ui/select.tsx"],
-      "rules": { "jsx-a11y/no-autofocus": "off" }
+      "files": [
+        "frontend/web/src/components/ui/input-group.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/no-static-element-interactions": "off",
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
     },
     {
-      "files": ["frontend/web/src/components/ui/input-group.tsx"],
+      "files": [
+        "frontend/web/src/components/ui/spinner.tsx"
+      ],
       "rules": {
-        "jsx-a11y/no-noninteractive-element-interactions": "off",
-        "jsx-a11y/click-events-have-key-events": "off",
         "jsx-a11y/prefer-tag-over-role": "off"
       }
     },

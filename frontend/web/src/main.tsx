@@ -1,4 +1,6 @@
+import "./lib/display-preferences";
 import { lazy, Suspense } from "react";
+import { WorkspaceProviders } from "./lib/workspace-providers";
 import { createRoot } from "react-dom/client";
 import { App } from "./app";
 import { guest, local } from "./data/jobs";
@@ -26,7 +28,7 @@ async function start() {
       </Suspense>
     );
   }
-  root.render(<>{workspace}{Feedback && <Suspense fallback={null}><Feedback /></Suspense>}</>);
+  root.render(<WorkspaceProviders>{workspace}{Feedback && <Suspense fallback={null}><Feedback /></Suspense>}</WorkspaceProviders>);
 }
 
 void start().catch(() => root.render(<main><h1>Workspace unavailable</h1><p>Reload to try again.</p></main>));

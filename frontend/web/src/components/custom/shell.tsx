@@ -1,17 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { buttonVariants } from "../ui/button";
 import { ThemeToggle } from "./theme-toggle";
-import { TopBarOutlet } from "./page-heading";
+import { useTopBar } from "./page-heading";
 import { destinations } from "./navigation";
 import { useWorkspace } from "../../lib/workspace";
 export function Shell() {
-  const [outlet, setOutlet] = useState<HTMLDivElement | null>(null);
+  const setOutlet = useTopBar((state) => state.setOutlet);
   const path = useLocation({ select: (l) => l.pathname });
   const { accountName } = useWorkspace();
+  const activePage = path === "/appearance" ? "/profile" : path;
   const title =
     destinations.find((d) => d.to === path)?.label ??
-    (path === "/" ? "Welcome" : "Account");
+    (path === "/appearance"
+      ? "Appearance"
+      : path === "/"
+        ? "Welcome"
+        : "Account");
   useEffect(() => {
     document.title = title + " · OrcaScout";
   }, [title]);
@@ -40,10 +45,13 @@ export function Shell() {
             }
             title={label}
             className={buttonVariants({
-              variant: path === to ? "secondary" : "ghost",
+              variant: activePage === to ? "secondary" : "ghost",
               size: "icon",
             })}
             data-destination={to}
+            aria-current={
+              activePage === to && path !== to ? "location" : undefined
+            }
             activeProps={{ "aria-current": "page" }}
           >
             <Icon size={16} aria-hidden />
@@ -55,9 +63,7 @@ export function Shell() {
         tabIndex={-1}
         className={path === "/jobs" ? "workspace workspace-board" : "workspace"}
       >
-        <TopBarOutlet.Provider value={outlet}>
-          <Outlet />
-        </TopBarOutlet.Provider>
+        <Outlet />
       </main>
     </>
   );

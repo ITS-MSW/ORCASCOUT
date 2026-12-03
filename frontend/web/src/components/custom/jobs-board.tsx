@@ -1,41 +1,43 @@
 import { lazy, Suspense, useState, useRef } from "react";
-import {
-  DndContext,
-  DragOverlay,
-  MouseSensor,
-  TouchSensor,
-  KeyboardSensor,
-  MeasuringStrategy,
-  useSensor,
-  useSensors,
-} from "@dnd-kit/core";
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { toast } from "sonner";
 import {
   useSuspenseQuery,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
-import { Plus, Columns3 } from "@keyline-icons/react/duotone";
+import { Plus, Columns3, List } from "@keyline-icons/react/duotone";
 import {
   jobsOptions,
   stages,
-  type Job,
+  stageName,
   type NewJob,
   type BoardStore,
 } from "../../data/jobs";
 import { useWorkspace } from "../../lib/workspace";
 import { Button } from "../ui/button";
-import { createPortal } from "react-dom";
-import { useReducedMotion } from "motion/react";
-import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import {
-  boardCollisionDetection,
-  DROP_TRANSITION,
-  DROP_SIDE_EFFECTS,
-} from "./board-drag";
+import { KanbanBoard } from "../devl/kanban-board";
 import { loadEditor, warmEditor as warm } from "./editor-loader";
-import { BoardColumn, TicketCard } from "./board-column";
 import { PageHeading } from "./page-heading";
+
+const JobList = lazy(() =>
+  import("../devl/issue-tracker").then((module) => ({
+    default: module.IssueTracker,
+  })),
+);
+
+type View = "board" | "list";
+const useJobsView = create<{ view: View; setView: (view: View) => void }>()(
+  persist(
+    (set) => ({
+      view: "board",
+      setView: (view) => set({ view }),
+    }),
+    { name: "orcascout.jobs-view", partialize: ({ view }) => ({ view }) },
+  ),
+);
 
 const jobsRoute = getRouteApi("/jobs");
 const Editor = lazy(loadEditor);
@@ -56,7 +58,7 @@ function Board({ store }: { store: BoardStore }) {
     : undefined;
   const editor = adding ? "new" : selectedJob;
   const openJob = (id: string) => void navigate({ search: { selected: id } });
-  const [notice, setNotice] = useState("");
+  const { view, setView } = useJobsView();
   const refresh = () =>
     client.invalidateQueries({ queryKey: jobsOptions(store).queryKey });
   const create = useMutation({
@@ -70,8 +72,16 @@ function Board({ store }: { store: BoardStore }) {
   });
   const moveTo = async (id: string, status: string) => {
     await move.mutateAsync({ id, status });
-    setNotice("Application moved to " + status + ".");
+    toast.success("Application moved to " + stageName(status) + ".");
   };
+  const pendingMove = move.isPending ? move.variables : undefined;
+  const boardJobs = pendingMove
+    ? jobs.map((job) =>
+        job.id === pendingMove.id
+          ? { ...job, status: pendingMove.status }
+          : job,
+      )
+    : jobs;
   const columns = [
     ...new Set([...stages, ...jobs.map((j) => j.status)]),
   ].filter(
@@ -96,59 +106,32 @@ function Board({ store }: { store: BoardStore }) {
       (card || addButton.current)?.focus();
     });
   }
-  const reduceMotion = useReducedMotion();
-  const lastDragEnd = useRef(-Infinity);
-  const [drag, setDrag] = useState<{
-    job: Job;
-    width: number;
-    scale: number;
-  } | null>(null);
-  const [target, setTarget] = useState<string | null>(null);
-  const projectedMove =
-    drag && target
-      ? { id: drag.job.id, status: target }
-      : move.isPending
-        ? move.variables
-        : undefined;
-  const displayJobs = projectedMove
-    ? jobs.map((job) =>
-        job.id === projectedMove.id
-          ? { ...job, status: projectedMove.status }
-          : job,
-      )
-    : jobs;
-  function stageOf(id: string) {
-    return columns.includes(id)
-      ? id
-      : displayJobs.find((job) => job.id === id)?.status;
+  async function moveCard(id: string, status: string) {
+    try {
+      await moveTo(id, status);
+    } catch {
+      toast.error("Could not move the application. Try again.");
+    }
+    requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLButtonElement>(
+          `button[data-job-id="${CSS.escape(id)}"]`,
+        )
+        ?.focus();
+    });
   }
-  function endDrag() {
-    lastDragEnd.current = performance.now();
-    setDrag(null);
-    setTarget(null);
-  }
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 180, tolerance: 8 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-      keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space"] },
-    }),
-  );
 
   return (
     <>
       <PageHeading
-        title="Job board"
+        title="Jobs"
         action={
           <Button
             ref={addButton}
-            onPress={() => setAdding(true)}
-            onHoverStart={warm}
+            onClick={() => setAdding(true)}
+            onPointerEnter={warm}
             onFocus={warm}
-            onPressStart={warm}
+            onPointerDown={warm}
           >
             <Plus aria-hidden />
             Add job
@@ -158,23 +141,39 @@ function Board({ store }: { store: BoardStore }) {
       {selected && !selectedJob && (
         <div className="flex items-center gap-3">
           <p role="alert">This application is no longer available.</p>
-          <Button variant="outline" onPress={closeEditor}>
+          <Button variant="outline" onClick={closeEditor}>
             Dismiss
           </Button>
         </div>
       )}
-      <div className="board-tools">
-        <div className="board-label">
-          <Columns3 size={18} aria-hidden /> Pipeline
-        </div>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
+        <fieldset className="flex gap-1">
+          <legend className="sr-only">Jobs view</legend>
+          {(["board", "list"] as const).map((mode) => {
+            const Icon = mode === "board" ? Columns3 : List;
+            return (
+              <Button
+                size="sm"
+                key={mode}
+                variant={view === mode ? "secondary" : "ghost"}
+                aria-pressed={view === mode}
+                onClick={() => setView(mode)}
+              >
+                <Icon aria-hidden />
+                {mode === "board" ? "Board" : "List"}
+              </Button>
+            );
+          })}
+        </fieldset>
         <fieldset className="flex gap-1">
           <legend className="sr-only">Filter stages</legend>
           {["All stages", "Active", "Closed"].map((f) => (
             <Button
-              size="sm" variant={filter === f ? "secondary" : "ghost"}
+              size="sm"
+              variant={filter === f ? "secondary" : "ghost"}
               key={f}
               aria-pressed={filter === f}
-              onPress={() => setFilter(f)}
+              onClick={() => setFilter(f)}
             >
               {f}
             </Button>
@@ -182,80 +181,19 @@ function Board({ store }: { store: BoardStore }) {
         </fieldset>
       </div>
 
-      <DndContext
-        sensors={sensors}
-        collisionDetection={boardCollisionDetection}
-        measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-        autoScroll={{ acceleration: 5, threshold: { x: 0.12, y: 0.12 } }}
-        accessibility={{
-          screenReaderInstructions: {
-            draggable:
-              "Press Enter to open an application. Press Space to pick it up, use the arrow keys to change stages, then press Space to drop or Escape to cancel.",
-          },
-        }}
-        onDragStart={({ active }) => {
-          const job = jobs.find((j) => j.id === active.id);
-          if (!job) return;
-          const dim = active.data.current?.getDragDimensions?.();
-          const width = dim?.layoutWidth || 261;
-          setDrag({ job, width, scale: (dim?.renderedWidth || width) / width });
-        }}
-        onDragOver={({ over }) => {
-          if (over) setTarget(stageOf(String(over.id)) ?? null);
-        }}
-        onDragEnd={({ over }) => {
-          const status = over && stageOf(String(over.id));
-          if (drag && status && drag.job.status !== status)
-            void moveTo(drag.job.id, status).catch(() =>
-              setNotice("Could not move the application. Try again."),
-            );
-          endDrag();
-        }}
-        onDragCancel={endDrag}
-      >
-        <section
-          className="board-scroll"
-          aria-label="Application board columns"
-        >
-          <div className="board-grid">
-            {columns.map((stage) => (
-              <BoardColumn
-                key={stage}
-                column={{
-                  id: stage,
-                  title: stage.charAt(0).toUpperCase() + stage.slice(1),
-                  tickets: displayJobs.filter((j) => j.status === stage),
-                }}
-                onOpen={(id) => {
-                  if (drag || performance.now() - lastDragEnd.current < 350)
-                    return;
-                  openJob(id);
-                }}
-              />
-            ))}
-          </div>
-        </section>
-        {createPortal(
-          <DragOverlay
-            dropAnimation={
-              reduceMotion
-                ? null
-                : { ...DROP_TRANSITION, sideEffects: DROP_SIDE_EFFECTS }
-            }
-          >
-            {drag && (
-              <div
-                className="origin-top-left"
-                style={{ width: drag.width, transform: `scale(${drag.scale})` }}
-              >
-                <TicketCard ticket={drag.job} overlay />
-              </div>
-            )}
-          </DragOverlay>,
-          document.body,
-        )}
-      </DndContext>
-      <output className="board-foot">{notice}</output>
+      {view === "list" ? (
+        <Suspense fallback={<output>Loading applications…</output>}>
+          <JobList jobs={jobs} columns={columns} onOpen={openJob} />
+        </Suspense>
+      ) : (
+        <KanbanBoard
+          jobs={boardJobs}
+          columns={columns}
+          busy={move.isPending}
+          onOpen={openJob}
+          onMove={moveCard}
+        />
+      )}
       {editor && (
         <Suspense fallback={<output>Opening editor…</output>}>
           <Editor
@@ -265,12 +203,12 @@ function Board({ store }: { store: BoardStore }) {
             save={async (draft) => {
               await create.mutateAsync(draft);
               if (filter === "Closed") setFilter("All stages");
-              setNotice("Job added to Saved.");
+              toast.success("Job added to Saved.");
             }}
             update={async (id, draft) => {
               await store.update(id, draft);
               await refresh();
-              setNotice("Application updated.");
+              toast.success("Application updated.");
             }}
             remove={async (id) => {
               await store.remove(id);
@@ -280,7 +218,7 @@ function Board({ store }: { store: BoardStore }) {
                   queryKey: ["directory", store.scope],
                 }),
               ]);
-              setNotice("Application deleted.");
+              toast.success("Application deleted.");
             }}
             move={moveTo}
           />

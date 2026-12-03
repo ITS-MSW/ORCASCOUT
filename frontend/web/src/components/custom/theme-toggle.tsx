@@ -1,54 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useCallback } from "react";
+import { useTheme } from "next-themes";
 import { Sun, Moon } from "@keyline-icons/react/duotone";
 import { Button } from "../ui/button";
 
-type Theme = "light" | "dark";
-const storageKey = "orcascout.theme";
-
-function apply(theme: Theme) {
-  const root = document.documentElement;
-  root.dataset.theme = theme;
-  root.classList.toggle("dark", theme === "dark");
-  document
-    .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", getComputedStyle(root).backgroundColor);
-}
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>(() =>
-    document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+  const { resolvedTheme: theme, setTheme } = useTheme();
+  const toggle = useCallback(
+    () => setTheme(theme === "dark" ? "light" : "dark"),
+    [theme, setTheme],
   );
-  function toggle() {
-    const next =
-      document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    apply(next);
-    setTheme(next);
-    try {
-      localStorage.setItem(storageKey, next);
-    } catch {
-      /* Keep the tab preference in memory. */
-    }
-  }
   useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    function sync() {
-      let choice: string | null = null;
-      try {
-        choice = localStorage.getItem(storageKey);
-      } catch {
-        return;
-      }
-      const next =
-        choice === "light" || choice === "dark"
-          ? choice
-          : media.matches
-            ? "dark"
-            : "light";
-      apply(next);
-      setTheme(next);
-    }
-    function storage(event: StorageEvent) {
-      if (event.key === storageKey || event.key === null) sync();
-    }
     function shortcut(event: KeyboardEvent) {
       if (
         event.defaultPrevented ||
@@ -69,7 +30,7 @@ export function ThemeToggle() {
               node instanceof HTMLElement &&
               (node.isContentEditable ||
                 node.matches(
-                  'input,textarea,select,[role="textbox"],[role="combobox"]',
+                  'input,textarea,select,[role="textbox"],[role="combobox"],[role="option"],[role="listbox"]',
                 )),
           )
       )
@@ -83,16 +44,9 @@ export function ThemeToggle() {
       event.preventDefault();
       toggle();
     }
-    sync();
-    media.addEventListener("change", sync);
-    window.addEventListener("storage", storage);
     window.addEventListener("keydown", shortcut);
-    return () => {
-      media.removeEventListener("change", sync);
-      window.removeEventListener("storage", storage);
-      window.removeEventListener("keydown", shortcut);
-    };
-  }, []);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [toggle]);
   const label =
     theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
   const Icon = theme === "dark" ? Sun : Moon;
@@ -103,7 +57,7 @@ export function ThemeToggle() {
         variant="ghost"
         aria-label={label}
         aria-keyshortcuts="D"
-        onPress={toggle}
+        onClick={toggle}
       >
         <Icon aria-hidden />
       </Button>
