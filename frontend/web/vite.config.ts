@@ -7,7 +7,13 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { redact } from "@tanstack/redact/vite";
 
 export default defineConfig(({ mode }) => ({
-  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  resolve: {
+    alias: {
+      "@/app/(create)/components/icon-placeholder": fileURLToPath(new URL("./src/lib/registry-icon.tsx", import.meta.url)),
+      cn: fileURLToPath(new URL("./src/lib/cn.ts", import.meta.url)),
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+    },
+  },
   server: {
     fs: {
       strict: true,

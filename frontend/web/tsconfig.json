@@ -11,6 +11,8 @@
     "types": ["vite/client"],
     "isolatedModules": true,
     "paths": {
+      "cn": ["./src/lib/cn.ts"],
+      "@/app/(create)/components/icon-placeholder": ["./src/lib/registry-icon.tsx"],
       "@/*": ["./src/*"]
     }
   },
