@@ -90,44 +90,41 @@ export function WorkspaceLauncher() {
     { id: "system", label: "System", icon: <Laptop /> },
   ];
   return (
-    <div className="relative z-20 h-10 w-10 shrink-0 md:ms-2 md:w-52">
-      <Launcher
-        className="absolute start-0 top-0 max-w-none max-md:data-[open]:fixed max-md:data-[open]:inset-x-2 max-md:data-[open]:top-1 max-md:data-[open]:w-auto md:data-[open]:w-md"
-        actions={actions}
-        onOpenChange={setOpen}
-        pages={{
-          theme: {
-            title: "Theme",
-            placeholder: "Choose a theme…",
-            actions: themes.map(({ id, label, icon }) => ({
-              id: "theme-" + id,
-              label,
-              icon,
-              done: "Theme set to " + label,
-              onSelect: () => setTheme(id),
-            })),
-          },
-          jobs: {
-            title: "Applications",
-            placeholder: "Search by role, company or stage…",
-            emptyMessage: jobs.isError
-              ? "Could not load applications."
-              : jobs.isPending
-                ? "Loading applications…"
-                : "No applications yet.",
-            actions: (jobs.data ?? []).map((job) => ({
-              id: "job-" + job.id,
-              label: job.title + " · " + job.companyName,
-              icon: <Briefcase />,
-              keywords: [stageName(job.status), job.location ?? ""],
-              done: "Opened application",
-              onSelect: () => {
-                void navigate({ to: "/jobs", search: { selected: job.id } });
-              },
-            })),
-          },
-        }}
-      />
-    </div>
+    <Launcher
+      actions={actions}
+      onOpenChange={setOpen}
+      pages={{
+        theme: {
+          title: "Theme",
+          placeholder: "Choose a theme…",
+          actions: themes.map(({ id, label, icon }) => ({
+            id: "theme-" + id,
+            label,
+            icon,
+            done: "Theme set to " + label,
+            onSelect: () => setTheme(id),
+          })),
+        },
+        jobs: {
+          title: "Applications",
+          placeholder: "Search by role, company or stage…",
+          emptyMessage: jobs.isError
+            ? "Could not load applications."
+            : jobs.isPending
+              ? "Loading applications…"
+              : "No applications yet.",
+          actions: (jobs.data ?? []).map((job) => ({
+            id: "job-" + job.id,
+            label: job.title + " · " + job.companyName,
+            icon: <Briefcase />,
+            keywords: [stageName(job.status), job.location ?? ""],
+            done: "Opened application",
+            onSelect: () => {
+              void navigate({ to: "/jobs", search: { selected: job.id } });
+            },
+          })),
+        },
+      }}
+    />
   );
 }

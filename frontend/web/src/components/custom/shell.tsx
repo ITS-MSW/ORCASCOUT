@@ -31,11 +31,11 @@ export function Shell() {
           <img src="/orca-mark.png" alt="" width="38" height="38" />
           <span>OrcaScout</span>
         </Link>
-        <WorkspaceLauncher key={store.scope} />
         <div ref={setOutlet} className="topbar-actions" />
         <ThemeToggle />
       </header>
       <nav className="rail" aria-label="Workspace navigation">
+        <WorkspaceLauncher key={store.scope} />
         {destinations.map(({ to, label, icon: Icon }) => (
           <Link
             key={to}

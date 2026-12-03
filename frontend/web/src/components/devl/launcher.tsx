@@ -2,7 +2,6 @@
 
 import {
   ChevronRightIcon,
-  CircleCheckIcon,
   CornerDownLeftIcon,
   HistoryIcon,
   SearchIcon,
@@ -19,6 +18,8 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 
@@ -116,21 +117,19 @@ export function Launcher({
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [recent, setRecent] = useState(defaultRecent);
-  const [lastRun, setLastRun] = useState<string | null>(null);
   const [direction, setDirection] = useState(1);
   const reduce = useReducedMotion();
   const baseId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
   const inputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLElement>(null);
-  const timer = useRef<number>(undefined);
   const restoreFrame = useRef<number>(0);
   useEffect(
     () => () => {
-      clearTimeout(timer.current);
       cancelAnimationFrame(restoreFrame.current);
     },
     [],
@@ -213,7 +212,7 @@ export function Launcher({
     const el = listRef.current;
     if (!el) return;
     const observer = new ResizeObserver(() => {
-      setHeight(Math.min(el.scrollHeight, 296));
+      setHeight(el.clientHeight);
       checkMore();
     });
     observer.observe(el);
@@ -230,7 +229,6 @@ export function Launcher({
     onOpenChange?.(true);
     focusOnOpen.current = true;
     setOpen(true);
-    setLastRun(null);
   };
   useEffect(() => {
     if (open && focusOnOpen.current) {
@@ -249,7 +247,8 @@ export function Launcher({
         if (
           document.querySelector('[role="dialog"]') ||
           (document.activeElement !== document.body &&
-            !wrapperRef.current?.contains(document.activeElement))
+            !wrapperRef.current?.contains(document.activeElement) &&
+            !panelRef.current?.contains(document.activeElement))
         )
           return;
         const target =
@@ -276,9 +275,7 @@ export function Launcher({
         recentLimit,
       ),
     );
-    setLastRun(action.done ?? action.label);
-    clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setLastRun(null), 2600);
+    toast.success(action.done ?? action.label);
     close();
   };
 
@@ -331,7 +328,8 @@ export function Launcher({
     if (
       open &&
       event.target instanceof Node &&
-      !wrapperRef.current?.contains(event.target)
+      !wrapperRef.current?.contains(event.target) &&
+      !panelRef.current?.contains(event.target)
     )
       close(false);
   });
@@ -355,257 +353,241 @@ export function Launcher({
 
   return (
     <div
-      className={cn("relative w-full max-w-md", className)}
+      className={cn("relative shrink-0", className)}
       ref={wrapperRef}
       data-open={open || undefined}
     >
       {radiusProbe}
-      <AnimatePresence initial={false} mode="popLayout">
-        {open ? (
-          <motion.div
-            className="overflow-hidden border bg-popover text-popover-foreground shadow-lg/5"
-            exit={{ opacity: 0, transition: { duration: 0.12 } }}
-            key="panel"
-            layoutId={`${baseId}-shell`}
-            animate={{ borderRadius: radius * 1.6 }}
-            transition={spring}
-          >
-            <motion.div
-              animate={{ opacity: 1 }}
-              initial={reduce ? false : { opacity: 0 }}
-              transition={{ delay: 0.06 }}
-            >
-              <div className="flex items-center gap-2 border-b px-3">
-                <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
-                <AnimatePresence initial={false} mode="popLayout">
-                  {pageTitle && (
-                    <motion.button
-                      animate={{ opacity: 1, scale: 1 }}
-                      className="flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 font-medium text-xs outline-none hover:bg-accent/80"
-                      exit={{ opacity: 0, scale: 0.8 }}
-                      initial={{ opacity: 0, scale: 0.8 }}
-                      key={pageTitle}
-                      onClick={() => goTo(null)}
-                      title="Back (Backspace)"
-                      type="button"
-                    >
-                      {pageTitle}
-                      <ChevronRightIcon className="size-3 text-muted-foreground" />
-                    </motion.button>
-                  )}
-                </AnimatePresence>
-                <input
-                  aria-activedescendant={activeId}
-                  aria-autocomplete="list"
-                  aria-controls={`${baseId}-list`}
-                  aria-expanded
-                  aria-label="Command"
-                  className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/72"
-                  onChange={(e) => {
-                    setActive(0);
-                    setQuery(e.target.value);
-                  }}
-                  onKeyDown={onInputKey}
-                  placeholder={
-                    page ? (pages[page]?.placeholder ?? "Search…") : placeholder
-                  }
-                  ref={inputRef}
-                  role="combobox"
-                  value={query}
-                />
-                <Kbd>esc</Kbd>
-              </div>
-
+      {createPortal(
+        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center px-3">
+          <AnimatePresence>
+            {open && (
               <motion.div
-                animate={{ height }}
-                className="overflow-hidden"
-                initial={false}
+                ref={panelRef}
+                className="pointer-events-auto w-full max-w-md overflow-hidden border bg-popover text-popover-foreground shadow-lg"
+                initial={reduce ? false : { opacity: 0, scale: 0.98 }}
+                exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                key="panel"
+                animate={{ opacity: 1, scale: 1, borderRadius: radius * 1.6 }}
                 transition={spring}
               >
-                <section
-                  aria-label="Results"
-                  className={cn(
-                    "max-h-74 overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
-                    more &&
-                      "mask-[linear-gradient(to_bottom,black_calc(100%-32px),transparent)]",
-                  )}
-                  onScroll={checkMore}
-                  ref={listRef}
+                <motion.div
+                  animate={{ opacity: 1 }}
+                  initial={reduce ? false : { opacity: 0 }}
+                  transition={{ delay: 0.06 }}
                 >
-                  <AnimatePresence
-                    custom={direction}
-                    initial={false}
-                    mode="popLayout"
-                  >
-                    <motion.div
-                      animate={{ x: 0, opacity: 1 }}
-                      custom={direction}
-                      exit={{
-                        x: reduce ? 0 : -24 * direction,
-                        opacity: 0,
-                        transition: { duration: 0.12 },
-                      }}
-                      id={`${baseId}-list`}
-                      initial={
-                        reduce ? false : { x: 24 * direction, opacity: 0 }
-                      }
-                      key={page ?? "root"}
-                      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- ARIA combobox controls this rich, animated list.
-                      role="listbox"
-                      aria-label={pageTitle ?? "Workspace commands"}
-                      className="p-1.5"
-                      transition={spring}
-                    >
-                      {sections.length === 0 && (
-                        <p className="px-3 py-8 text-center text-muted-foreground text-sm">
-                          {query
-                            ? `Nothing for “${query}”.`
-                            : page && pages[page]?.emptyMessage}
-                        </p>
-                      )}
-                      {sections.map((section) => (
-                        <fieldset
-                          aria-label={section.title}
-                          className="min-w-0 not-first:mt-1.5"
-                          key={section.title}
+                  <div className="flex items-center gap-2 border-b px-3">
+                    <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
+                    <AnimatePresence initial={false} mode="popLayout">
+                      {pageTitle && (
+                        <motion.button
+                          animate={{ opacity: 1, scale: 1 }}
+                          className="flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 font-medium text-xs outline-none hover:bg-accent/80"
+                          exit={{ opacity: 0, scale: 0.8 }}
+                          initial={{ opacity: 0, scale: 0.8 }}
+                          key={pageTitle}
+                          onClick={() => goTo(null)}
+                          title="Back (Backspace)"
+                          type="button"
                         >
-                          <div className="flex items-center gap-1.5 px-2 py-1.5 font-medium text-muted-foreground text-xs">
-                            {section.title === "Recent" && (
-                              <HistoryIcon className="size-3" />
-                            )}
-                            {section.title}
-                          </div>
-                          {section.items.map((item) => {
-                            const isActive =
-                              current?.item.id === item.id &&
-                              current.section === section.title;
-                            const index = flat.findIndex(
-                              (f) =>
-                                f.item.id === item.id &&
-                                f.section === section.title,
-                            );
-                            return (
-                              <button
-                                type="button"
-                                aria-selected={isActive}
-                                className={cn(
-                                  "relative flex h-9 w-full text-start cursor-pointer select-none items-center gap-2.5 rounded-lg px-2 text-sm [&_svg:not([class*='size-'])]:size-4",
-                                  isActive
-                                    ? "text-foreground"
-                                    : "text-foreground/80",
-                                )}
-                                id={optionId(section.title, item.id)}
-                                key={item.id}
-                                onClick={() => run(item)}
-                                onMouseMove={() =>
-                                  index !== active && setActive(index)
-                                }
-                                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- The active option is announced through aria-activedescendant.
-                                role="option"
-                                tabIndex={-1}
-                              >
-                                {isActive && (
-                                  <motion.span
-                                    className="absolute inset-0 rounded-lg bg-accent"
-                                    layoutId={`${baseId}-glide`}
-                                    transition={
-                                      reduce
-                                        ? { duration: 0 }
-                                        : {
-                                            type: "spring",
-                                            stiffness: 600,
-                                            damping: 40,
-                                          }
-                                    }
-                                  />
-                                )}
-                                <span className="relative flex shrink-0 text-muted-foreground">
-                                  {item.icon}
-                                </span>
-                                <span className="relative min-w-0 flex-1 truncate">
-                                  {item.label}
-                                </span>
-                                {item.page ? (
-                                  <ChevronRightIcon className="relative size-4 text-muted-foreground" />
-                                ) : (
-                                  item.shortcut && (
-                                    <KbdGroup>
-                                      {item.shortcut.map((k) => (
-                                        <Kbd key={k}>{k}</Kbd>
-                                      ))}
-                                    </KbdGroup>
-                                  )
-                                )}
-                              </button>
-                            );
-                          })}
-                        </fieldset>
-                      ))}
-                    </motion.div>
-                  </AnimatePresence>
-                </section>
-              </motion.div>
+                          {pageTitle}
+                          <ChevronRightIcon className="size-3 text-muted-foreground" />
+                        </motion.button>
+                      )}
+                    </AnimatePresence>
+                    <input
+                      aria-activedescendant={activeId}
+                      aria-autocomplete="list"
+                      aria-controls={`${baseId}-list`}
+                      aria-expanded
+                      aria-label="Command"
+                      className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground/72"
+                      onChange={(e) => {
+                        setActive(0);
+                        setQuery(e.target.value);
+                      }}
+                      onKeyDown={onInputKey}
+                      placeholder={
+                        page
+                          ? (pages[page]?.placeholder ?? "Search…")
+                          : placeholder
+                      }
+                      ref={inputRef}
+                      role="combobox"
+                      value={query}
+                    />
+                    <Kbd>esc</Kbd>
+                  </div>
 
-              <div className="flex items-center gap-3 border-t px-3 py-2 text-muted-foreground text-xs">
-                <span className="flex items-center gap-1">
-                  <Kbd>↑</Kbd>
-                  <Kbd>↓</Kbd>
-                  navigate
-                </span>
-                <span className="flex items-center gap-1">
-                  <Kbd>
-                    <CornerDownLeftIcon />
-                  </Kbd>
-                  {current?.item.page ? "open" : "run"}
-                </span>
-                <span className="ms-auto flex items-center gap-1">
-                  <Kbd>{page ? "⌫" : "esc"}</Kbd>
-                  {page ? "back" : "close"}
-                </span>
-              </div>
-            </motion.div>
-          </motion.div>
-        ) : (
-          <motion.button
-            className="flex h-10 w-full cursor-pointer items-center gap-2 border bg-popover px-3 text-muted-foreground text-sm shadow-xs/5 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="Open command launcher"
-            aria-expanded={false}
-            aria-keyshortcuts="Meta+K Control+K"
-            key="trigger"
-            layoutId={`${baseId}-shell`}
-            onClick={show}
-            ref={triggerRef}
-            animate={{ borderRadius: radius * 1.2 }}
-            transition={spring}
-            type="button"
-          >
-            <SearchIcon className="size-4 shrink-0" />
-            <span className="hidden flex-1 text-start md:inline">
-              {triggerLabel}
-            </span>
-            <span className="hidden md:inline-flex">
-              <KbdGroup>
-                <Kbd>{isMac ? "⌘" : "Ctrl"}</Kbd>
-                <Kbd>K</Kbd>
-              </KbdGroup>
-            </span>
-          </motion.button>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {lastRun && !open && (
-          <motion.p
-            animate={{ opacity: 1, y: 0 }}
-            aria-live="polite"
-            className="mt-3 flex items-center justify-center gap-1.5 text-muted-foreground text-xs"
-            exit={{ opacity: 0, y: -4 }}
-            initial={{ opacity: 0, y: 6 }}
-          >
-            <CircleCheckIcon className="size-3.5 text-success" />
-            {lastRun}
-          </motion.p>
-        )}
-      </AnimatePresence>
+                  <motion.div
+                    animate={{ height }}
+                    className="overflow-hidden"
+                    initial={false}
+                    transition={spring}
+                  >
+                    <section
+                      aria-label="Results"
+                      className={cn(
+                        "max-h-[min(18.5rem,calc(100dvh-7rem))] overflow-y-auto overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                        more &&
+                          "mask-[linear-gradient(to_bottom,black_calc(100%-32px),transparent)]",
+                      )}
+                      onScroll={checkMore}
+                      ref={listRef}
+                    >
+                      <AnimatePresence
+                        custom={direction}
+                        initial={false}
+                        mode="popLayout"
+                      >
+                        <motion.div
+                          animate={{ x: 0, opacity: 1 }}
+                          custom={direction}
+                          exit={{
+                            x: reduce ? 0 : -24 * direction,
+                            opacity: 0,
+                            transition: { duration: 0.12 },
+                          }}
+                          id={`${baseId}-list`}
+                          initial={
+                            reduce ? false : { x: 24 * direction, opacity: 0 }
+                          }
+                          key={page ?? "root"}
+                          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- ARIA combobox controls this rich, animated list.
+                          role="listbox"
+                          aria-label={pageTitle ?? "Workspace commands"}
+                          className="p-1.5"
+                          transition={spring}
+                        >
+                          {sections.length === 0 && (
+                            <p className="px-3 py-8 text-center text-muted-foreground text-sm">
+                              {query
+                                ? `Nothing for “${query}”.`
+                                : page && pages[page]?.emptyMessage}
+                            </p>
+                          )}
+                          {sections.map((section) => (
+                            <fieldset
+                              aria-label={section.title}
+                              className="min-w-0 not-first:mt-1.5"
+                              key={section.title}
+                            >
+                              <div className="flex items-center gap-1.5 px-2 py-1.5 font-medium text-muted-foreground text-xs">
+                                {section.title === "Recent" && (
+                                  <HistoryIcon className="size-3" />
+                                )}
+                                {section.title}
+                              </div>
+                              {section.items.map((item) => {
+                                const isActive =
+                                  current?.item.id === item.id &&
+                                  current.section === section.title;
+                                const index = flat.findIndex(
+                                  (f) =>
+                                    f.item.id === item.id &&
+                                    f.section === section.title,
+                                );
+                                return (
+                                  <button
+                                    type="button"
+                                    aria-selected={isActive}
+                                    className={cn(
+                                      "relative flex h-9 w-full text-start cursor-pointer select-none items-center gap-2.5 rounded-lg px-2 text-sm [&_svg:not([class*='size-'])]:size-4",
+                                      isActive
+                                        ? "text-foreground"
+                                        : "text-foreground/80",
+                                    )}
+                                    id={optionId(section.title, item.id)}
+                                    key={item.id}
+                                    onClick={() => run(item)}
+                                    onMouseMove={() =>
+                                      index !== active && setActive(index)
+                                    }
+                                    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- The active option is announced through aria-activedescendant.
+                                    role="option"
+                                    tabIndex={-1}
+                                  >
+                                    {isActive && (
+                                      <motion.span
+                                        className="absolute inset-0 rounded-lg bg-accent"
+                                        layoutId={`${baseId}-glide`}
+                                        transition={
+                                          reduce
+                                            ? { duration: 0 }
+                                            : {
+                                                type: "spring",
+                                                stiffness: 600,
+                                                damping: 40,
+                                              }
+                                        }
+                                      />
+                                    )}
+                                    <span className="relative flex shrink-0 text-muted-foreground">
+                                      {item.icon}
+                                    </span>
+                                    <span className="relative min-w-0 flex-1 truncate">
+                                      {item.label}
+                                    </span>
+                                    {item.page ? (
+                                      <ChevronRightIcon className="relative size-4 text-muted-foreground" />
+                                    ) : (
+                                      item.shortcut && (
+                                        <KbdGroup>
+                                          {item.shortcut.map((k) => (
+                                            <Kbd key={k}>{k}</Kbd>
+                                          ))}
+                                        </KbdGroup>
+                                      )
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </fieldset>
+                          ))}
+                        </motion.div>
+                      </AnimatePresence>
+                    </section>
+                  </motion.div>
+
+                  <div className="flex items-center gap-3 border-t px-3 py-2 text-muted-foreground text-xs">
+                    <span className="flex items-center gap-1">
+                      <Kbd>↑</Kbd>
+                      <Kbd>↓</Kbd>
+                      navigate
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Kbd>
+                        <CornerDownLeftIcon />
+                      </Kbd>
+                      {current?.item.page ? "open" : "run"}
+                    </span>
+                    <span className="ms-auto flex items-center gap-1">
+                      <Kbd>{page ? "⌫" : "esc"}</Kbd>
+                      {page ? "back" : "close"}
+                    </span>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>,
+        document.body,
+      )}
+      <motion.button
+        className="flex size-8 cursor-pointer items-center justify-center text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label="Open command launcher"
+        aria-expanded={open}
+        title={`${triggerLabel} (${isMac ? "⌘" : "Ctrl+"}K)`}
+        aria-keyshortcuts="Meta+K Control+K"
+        key="trigger"
+        onClick={() => (open ? close() : show())}
+        ref={triggerRef}
+        animate={{ borderRadius: radius * 1.2 }}
+        transition={spring}
+        type="button"
+      >
+        <SearchIcon className="size-4 shrink-0" />
+      </motion.button>
     </div>
   );
 }
