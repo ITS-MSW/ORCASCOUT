@@ -1,5 +1,10 @@
 import { toast } from "sonner";
-import { useState, type FormEvent, type HTMLInputTypeAttribute } from "react";
+import {
+  useState,
+  useId,
+  type FormEvent,
+  type HTMLInputTypeAttribute,
+} from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Field as FormField, FieldLabel } from "../ui/field";
 import {
@@ -10,7 +15,8 @@ import {
 } from "../../data/directory";
 import { useWorkspace } from "../../lib/workspace";
 import {
-  Dialog,
+  DialogClose,
+  DialogFooter,
   DialogHeader,
   DialogPanel,
   DialogPopup,
@@ -18,7 +24,6 @@ import {
 } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { SelectItem } from "../ui/select";
-import type { DialogFocus } from "./use-dialog-focus";
 import { PickerField } from "./picker-field";
 import { Textarea } from "../ui/textarea";
 import { Button } from "../ui/button";
@@ -41,7 +46,7 @@ function Field({
   multiple?: boolean;
 }) {
   return (
-    <FormField className="grid gap-1">
+    <FormField>
       <FieldLabel>{label}</FieldLabel>
       <Input
         name={name}
@@ -71,15 +76,15 @@ export function safeProfileUrl(value: string) {
 export function DirectoryEditor({
   kind,
   entry,
-  onClose,
   onSaved,
-  focus,
+  busy,
+  setBusy,
 }: {
   kind: DirectoryEntry["kind"];
   entry?: DirectoryEntry;
-  onClose: () => void;
   onSaved: (id: string) => void;
-  focus?: DialogFocus;
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
 }) {
   const { store } = useWorkspace();
   const cache = useQueryClient();
@@ -87,7 +92,7 @@ export function DirectoryEditor({
   const company = entry?.kind === "company" ? entry : undefined;
   const contact = entry?.kind === "contact" ? entry : undefined;
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const formId = useId();
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -164,136 +169,121 @@ export function DirectoryEditor({
     }
   }
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) onClose();
-      }}
-    >
-      <DialogPopup {...focus} showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>
-            {entry ? "Edit" : "Add"} {kind}
-          </DialogTitle>
-        </DialogHeader>
-        <DialogPanel className="grid gap-4">
-          <form
-            className="grid max-h-[70dvh] gap-3 overflow-y-auto"
-            onSubmit={submit}
-          >
-            <Field
-              name="name"
-              label={kind === "company" ? "Company name" : "Full name"}
-              value={entry?.name}
-              placeholder={
-                kind === "company" ? "Northstar Studio" : "Alex Morgan"
-              }
-              required
-            />
-            {kind === "company" ? (
-              <>
-                <Field
-                  name="emails"
-                  label="Email addresses (comma-separated)"
-                  type="email"
-                  value={company?.emails.join(", ")}
-                  placeholder="careers@example.com, team@example.com"
-                  multiple
-                  required
-                />
-                <Field
-                  name="profiles"
-                  label="LinkedIn URLs (comma-separated)"
-                  value={company?.linkedInProfiles?.join(", ")}
-                  placeholder="https://www.linkedin.com/company/northstar"
-                />
-              </>
-            ) : (
-              <>
-                <Field
-                  name="email"
-                  label="Email"
-                  type="email"
-                  value={contact?.email}
-                  placeholder="alex@example.com"
-                />
-                <PickerField
-                  label="Company"
-                  placeholder="Choose a company (optional)"
-                  name="company"
-                  defaultValue={contact?.companyId || null}
-                >
-                  <SelectItem value="">No company</SelectItem>
-                  {contact?.companyId &&
-                    !data.companies.some(
-                      (item) => item.id === contact.companyId,
-                    ) && (
-                      <SelectItem value={contact.companyId} disabled>
-                        Unavailable company
-                      </SelectItem>
-                    )}
-                  {data.companies.map((item) => (
-                    <SelectItem key={item.id} value={item.id}>
-                      {item.name}
-                    </SelectItem>
-                  ))}
-                </PickerField>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field
-                    name="position"
-                    label="Position"
-                    value={contact?.position}
-                    placeholder="Recruiter"
-                  />
-                  <Field
-                    name="phone"
-                    type="tel"
-                    label="Phone"
-                    value={contact?.phone}
-                    placeholder="+1 202 555 0100"
-                  />
-                </div>
-                <Field
-                  name="profile"
-                  label="LinkedIn URL"
-                  type="url"
-                  value={contact?.linkedIn}
-                  placeholder="https://www.linkedin.com/in/alex"
-                />
-              </>
-            )}
-            <Field
-              name="tags"
-              label="Tags (comma-separated)"
-              value={entry?.tags?.join(", ")}
-              placeholder="Recruiting, design"
-            />
-            <FormField className="grid gap-1">
-              <FieldLabel>Notes</FieldLabel>
-              <Textarea
-                name="notes"
-                defaultValue={entry?.notes ?? ""}
-                rows={3}
-                placeholder="Add a note"
+    <DialogPopup closeProps={{ disabled: busy }}>
+      <DialogHeader>
+        <DialogTitle>
+          {entry ? "Edit" : "Add"} {kind}
+        </DialogTitle>
+      </DialogHeader>
+      <DialogPanel>
+        <form id={formId} className="grid gap-3" onSubmit={submit}>
+          <Field
+            name="name"
+            label={kind === "company" ? "Company name" : "Full name"}
+            value={entry?.name}
+            placeholder={
+              kind === "company" ? "Northstar Studio" : "Alex Morgan"
+            }
+            required
+          />
+          {kind === "company" ? (
+            <>
+              <Field
+                name="emails"
+                label="Email addresses (comma-separated)"
+                type="email"
+                value={company?.emails.join(", ")}
+                placeholder="careers@example.com, team@example.com"
+                multiple
+                required
               />
-            </FormField>
-            {error && <p role="alert">{error}</p>}
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={onClose}
+              <Field
+                name="profiles"
+                label="LinkedIn URLs (comma-separated)"
+                value={company?.linkedInProfiles?.join(", ")}
+                placeholder="https://www.linkedin.com/company/northstar"
+              />
+            </>
+          ) : (
+            <>
+              <Field
+                name="email"
+                label="Email"
+                type="email"
+                value={contact?.email}
+                placeholder="alex@example.com"
+              />
+              <PickerField
+                label="Company"
+                placeholder="Choose a company (optional)"
+                name="company"
+                defaultValue={contact?.companyId || null}
               >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={busy}>
-                {entry ? "Save changes" : `Add ${kind}`}
-              </Button>
-            </div>
-          </form>
-        </DialogPanel>
-      </DialogPopup>
-    </Dialog>
+                <SelectItem value="">No company</SelectItem>
+                {contact?.companyId &&
+                  !data.companies.some(
+                    (item) => item.id === contact.companyId,
+                  ) && (
+                    <SelectItem value={contact.companyId} disabled>
+                      Unavailable company
+                    </SelectItem>
+                  )}
+                {data.companies.map((item) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.name}
+                  </SelectItem>
+                ))}
+              </PickerField>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  name="position"
+                  label="Position"
+                  value={contact?.position}
+                  placeholder="Recruiter"
+                />
+                <Field
+                  name="phone"
+                  type="tel"
+                  label="Phone"
+                  value={contact?.phone}
+                  placeholder="+1 202 555 0100"
+                />
+              </div>
+              <Field
+                name="profile"
+                label="LinkedIn URL"
+                type="url"
+                value={contact?.linkedIn}
+                placeholder="https://www.linkedin.com/in/alex"
+              />
+            </>
+          )}
+          <Field
+            name="tags"
+            label="Tags (comma-separated)"
+            value={entry?.tags?.join(", ")}
+            placeholder="Recruiting, design"
+          />
+          <FormField>
+            <FieldLabel>Notes</FieldLabel>
+            <Textarea
+              name="notes"
+              defaultValue={entry?.notes ?? ""}
+              rows={3}
+              placeholder="Add a note"
+            />
+          </FormField>
+          {error && <p role="alert">{error}</p>}
+        </form>
+      </DialogPanel>
+      <DialogFooter>
+        <DialogClose disabled={busy} render={<Button variant="outline" />}>
+          Cancel
+        </DialogClose>
+        <Button form={formId} type="submit" disabled={busy}>
+          {entry ? "Save changes" : `Add ${kind}`}
+        </Button>
+      </DialogFooter>
+    </DialogPopup>
   );
 }

@@ -1,7 +1,13 @@
 // Adapted from Devl Money's overview and interactive balance chart.
 import NumberFlow from "@number-flow/react";
 import { motion, useReducedMotion } from "motion/react";
-import { type PointerEvent, useEffect, useId, useState } from "react";
+import {
+  type CSSProperties,
+  type PointerEvent,
+  useEffect,
+  useId,
+  useState,
+} from "react";
 import { stages, stageName, type Job } from "../../data/jobs";
 import {
   Select,
@@ -202,17 +208,21 @@ function BalanceChart({ series, today }: { series: number[]; today: string }) {
         <>
           <span
             aria-hidden
-            className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-2 ring-card"
-            style={{
-              left: `${(hi / (series.length - 1)) * 100}%`,
-              top: `${(y(series[hi]) / H) * 100}%`,
-            }}
+            className="pointer-events-none absolute left-(--point-x) top-(--point-y) size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-2 ring-card"
+            style={
+              {
+                "--point-x": `${(hi / (series.length - 1)) * 100}%`,
+                "--point-y": `${(y(series[hi]) / H) * 100}%`,
+              } as CSSProperties
+            }
           />
           <span
-            className="pointer-events-none absolute top-1 rounded-md border bg-popover px-2 py-1 text-xs shadow-xs/5"
-            style={{
-              left: `clamp(0.5rem, calc(${(hi / (series.length - 1)) * 100}% - 3.5rem), calc(100% - 7.5rem))`,
-            }}
+            className="pointer-events-none absolute left-(--label-x) top-1 rounded-md border bg-popover px-2 py-1 text-xs shadow-xs/5"
+            style={
+              {
+                "--label-x": `clamp(0.5rem, calc(${(hi / (series.length - 1)) * 100}% - 3.5rem), calc(100% - 7.5rem))`,
+              } as CSSProperties
+            }
           >
             <span className="text-muted-foreground">{dateFor(hi)}</span>{" "}
             <span className="font-medium tabular-nums">

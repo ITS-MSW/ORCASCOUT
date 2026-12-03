@@ -9,6 +9,7 @@ import {
 import { jobsOptions } from "../../data/jobs";
 import { useWorkspace } from "../../lib/workspace";
 import { Button } from "../ui/button";
+import { Dialog, DialogTrigger } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { PageHeading } from "./page-heading";
 import { DirectoryDetails } from "./directory-details";
@@ -56,32 +57,50 @@ function AddressBook() {
     select(null);
     setEditor(kind);
   }
+  const [busy, setBusy] = useState(false);
   const hasEntries = data.companies.length + data.contacts.length > 0;
   return (
-    <>
+    <Dialog
+      open={Boolean(editor || chosen)}
+      onOpenChange={(open) => {
+        if (open || busy) return;
+        if (editor) setEditor(null);
+        else select(null);
+      }}
+    >
       <PageHeading
         title="Email DB"
         action={
           <>
-            <Button onClick={() => add("contact")}>Add contact</Button>
-            <Button variant="outline" onClick={() => add("company")}>
+            <DialogTrigger
+              id="add-contact"
+              render={<Button />}
+              onClick={() => add("contact")}
+            >
+              Add contact
+            </DialogTrigger>
+            <DialogTrigger
+              id="add-company"
+              render={<Button variant="outline" />}
+              onClick={() => add("company")}
+            >
               Add company
-            </Button>
+            </DialogTrigger>
           </>
         }
       />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <FormField className="grid w-full max-w-md gap-1">
-          <FieldLabel className="text-sm font-semibold">
-            Search directory
-          </FieldLabel>
-          <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            type="search"
-            placeholder="Search by name, company or email"
-          />
-        </FormField>
+        <div className="w-full max-w-md">
+          <FormField>
+            <FieldLabel>Search directory</FieldLabel>
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              type="search"
+              placeholder="Search by name, company or email"
+            />
+          </FormField>
+        </div>
         <fieldset className="flex flex-wrap gap-1" aria-label="Entry type">
           {Object.entries(counts).map(([label, count]) => (
             <Button
@@ -138,9 +157,12 @@ function AddressBook() {
                     className="panel grid min-w-0 content-start gap-2"
                   >
                     <div>
-                      <Button variant="outline" onClick={() => select(entry)}>
+                      <DialogTrigger
+                        render={<Button variant="outline" />}
+                        onClick={() => select(entry)}
+                      >
                         {entry.name}
-                      </Button>
+                      </DialogTrigger>
                     </div>
                     {subtitle && (
                       <span className="break-words text-sm text-muted-foreground">
@@ -165,7 +187,8 @@ function AddressBook() {
         <DirectoryEditor
           kind={editor}
           entry={chosen || undefined}
-          onClose={() => setEditor(null)}
+          busy={busy}
+          setBusy={setBusy}
           onSaved={(id) => {
             select({ kind: editor, id });
             setEditor(null);
@@ -176,6 +199,8 @@ function AddressBook() {
         <DirectoryDetails
           key={chosen.kind + chosen.id}
           entry={chosen}
+          busy={busy}
+          setBusy={setBusy}
           directory={data}
           jobs={jobs}
           onClose={() => select(null)}
@@ -197,6 +222,6 @@ function AddressBook() {
           </Button>
         </output>
       )}
-    </>
+    </Dialog>
   );
 }

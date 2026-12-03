@@ -10,6 +10,10 @@ import {
   Dialog,
   DialogPopup,
   DialogTitle,
+  DialogHeader,
+  DialogPanel,
+  DialogFooter,
+  DialogClose,
   DialogDescription,
 } from "../ui/dialog";
 import { Textarea } from "../ui/textarea";
@@ -18,7 +22,6 @@ import { PickerField } from "./picker-field";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { stages, stageName, type Job, type NewJob } from "../../data/jobs";
-import { useDialogFocus } from "./use-dialog-focus";
 import { JobConnection } from "./job-connection";
 
 const textFields = {
@@ -76,9 +79,6 @@ export default function JobEditor({
 }) {
   const [view, setView] = useState<"details" | "edit" | "delete">(
     job ? "details" : "edit",
-  );
-  const focus = useDialogFocus(
-    job ? '[role="combobox"]' : 'input[name="title"]',
   );
   const [stage, setStage] = useState(job?.status ?? "saved");
   const [busy, setBusy] = useState(false);
@@ -141,7 +141,6 @@ export default function JobEditor({
     const from = previousView.current;
     if (view === from) return;
     previousView.current = view;
-    content.current?.scrollTo(0, 0);
     const target =
       view === "edit"
         ? content.current?.querySelector<HTMLInputElement>(
@@ -170,57 +169,45 @@ export default function JobEditor({
   return (
     <Dialog
       open
-      disablePointerDismissal={busy}
       onOpenChange={(open) => {
         if (!open && !busy) close();
       }}
     >
-      <DialogPopup
-        {...focus}
-        showCloseButton={false}
-        className={view === "delete" ? undefined : "sm:max-w-xl"}
-      >
-        <div className="@container grid max-h-[calc(100dvh-4rem)] min-w-0 grid-rows-[minmax(0,1fr)_auto]">
-          <div
-            ref={content}
-            className="grid min-w-0 content-start gap-6 overflow-y-auto overscroll-contain p-5 pb-1 @sm:p-6 @sm:pb-2"
-          >
-            <header className="grid items-start gap-3 @sm:grid-cols-[minmax(0,1fr)_auto]">
-              <div className="min-w-0 space-y-1.5 wrap-anywhere">
-                <DialogTitle>
-                  <span className="block text-xl leading-tight font-semibold tracking-tight @sm:text-2xl">
-                    {view === "delete"
-                      ? "Delete application?"
-                      : view === "edit"
-                        ? job
-                          ? "Edit application"
-                          : "Add a job"
-                        : job?.title}
-                  </span>
-                </DialogTitle>
-                {job && view === "details" && (
-                  <DialogDescription>{job.companyName}</DialogDescription>
-                )}
-              </div>
-              {job && view === "details" && (
-                <PickerField
-                  layout="field"
-                  label="Stage"
-                  placeholder="Choose a stage"
-                  value={stage}
-                  isDisabled={busy}
-                  onChange={(value) => {
-                    if (typeof value === "string") setStage(value);
-                  }}
-                >
-                  {[...new Set([...stages, job.status])].map((s) => (
-                    <SelectItem key={s} value={s}>
-                      {stageName(s)}
-                    </SelectItem>
-                  ))}
-                </PickerField>
-              )}
-            </header>
+      <DialogPopup closeProps={{ disabled: busy }}>
+        <DialogHeader>
+          <DialogTitle>
+            {view === "delete"
+              ? "Delete application?"
+              : view === "edit"
+                ? job
+                  ? "Edit application"
+                  : "Add a job"
+                : job?.title}
+          </DialogTitle>
+          {job && view === "details" && (
+            <DialogDescription>{job.companyName}</DialogDescription>
+          )}
+        </DialogHeader>
+        <DialogPanel>
+          <div ref={content} className="@container grid gap-4">
+            {job && view === "details" && (
+              <PickerField
+                layout="field"
+                label="Stage"
+                placeholder="Choose a stage"
+                value={stage}
+                isDisabled={busy}
+                onChange={(value) => {
+                  if (typeof value === "string") setStage(value);
+                }}
+              >
+                {[...new Set([...stages, job.status])].map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {stageName(s)}
+                  </SelectItem>
+                ))}
+              </PickerField>
+            )}
             {view === "delete" && job ? (
               <DialogDescription>
                 <span className="wrap-anywhere">
@@ -311,85 +298,91 @@ export default function JobEditor({
               </form>
             )}
           </div>
-          <footer className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-4 @md:px-6">
-            {error && (
-              <p role="alert" className="basis-full text-destructive-foreground">
-                {error}
-              </p>
-            )}
-            {view === "details" && job ? (
-              <>
-                <div className="me-auto">
-                  <Button
-                    ref={deleteAction}
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() => show("delete")}
-                  >
-                    Delete
-                  </Button>
-                </div>
-                <Button variant="outline" disabled={busy} onClick={close}>
-                  Close
-                </Button>
-                {dirtyStage ? (
-                  <Button
-                    ref={editAction}
-                    disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        await move(job.id, stage);
-                        close();
-                      })
-                    }
-                  >
-                    {busy ? "Saving…" : "Save stage"}
-                  </Button>
-                ) : (
-                  <Button ref={editAction} onClick={() => show("edit")}>
-                    Edit application
-                  </Button>
-                )}
-              </>
-            ) : view === "delete" && job ? (
-              <>
+          {error && (
+            <p role="alert" className="text-destructive-foreground">
+              {error}
+            </p>
+          )}
+        </DialogPanel>
+        <DialogFooter key={view}>
+          {view === "details" && job ? (
+            <>
+              <div className="me-auto">
                 <Button
-                  ref={safeAction}
+                  ref={deleteAction}
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => show("delete")}
+                >
+                  Delete
+                </Button>
+              </div>
+              {dirtyStage ? (
+                <Button
+                  ref={editAction}
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      await move(job.id, stage);
+                      close();
+                    })
+                  }
+                >
+                  {busy ? "Saving…" : "Save stage"}
+                </Button>
+              ) : (
+                <Button ref={editAction} onClick={() => show("edit")}>
+                  Edit application
+                </Button>
+              )}
+            </>
+          ) : view === "delete" && job ? (
+            <>
+              <Button
+                ref={safeAction}
+                variant="outline"
+                disabled={busy}
+                onClick={() => show("details")}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await remove(job.id);
+                    close();
+                  })
+                }
+              >
+                Delete application
+              </Button>
+            </>
+          ) : (
+            <>
+              {job ? (
+                <Button
                   variant="outline"
                   disabled={busy}
                   onClick={() => show("details")}
                 >
                   Cancel
                 </Button>
-                <Button
-                  variant="destructive"
+              ) : (
+                <DialogClose
                   disabled={busy}
-                  onClick={() =>
-                    void run(async () => {
-                      await remove(job.id);
-                      close();
-                    })
-                  }
-                >
-                  Delete application
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => (job ? show("details") : close())}
+                  render={<Button variant="outline" />}
                 >
                   Cancel
-                </Button>
-                <Button form={formId} type="submit" disabled={busy}>
-                  {busy ? "Saving…" : job ? "Save changes" : "Add job"}
-                </Button>
-              </>
-            )}
-          </footer>
-        </div>
+                </DialogClose>
+              )}
+              <Button form={formId} type="submit" disabled={busy}>
+                {busy ? "Saving…" : job ? "Save changes" : "Add job"}
+              </Button>
+            </>
+          )}
+        </DialogFooter>
       </DialogPopup>
     </Dialog>
   );

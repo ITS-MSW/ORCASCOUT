@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { BoardStore } from "../../data/jobs";
 import {
@@ -8,20 +8,17 @@ import {
   templatesOptions,
   type Template,
 } from "../../data/templates";
-import type { DialogFocus } from "./use-dialog-focus";
 import { LibraryDialog, LibraryField } from "./library-fields";
 
 export function TemplateEditor({
   store,
   template,
   remove = false,
-  focus,
   close,
 }: {
   store: BoardStore;
   template?: Template;
   remove?: boolean;
-  focus: DialogFocus;
   close: () => void;
 }) {
   const [title, setTitle] = useState(template?.title ?? "");
@@ -29,8 +26,10 @@ export function TemplateEditor({
   const [body, setBody] = useState(template?.body ?? "");
   const [tags, setTags] = useState(template?.tags.join(", ") ?? "");
   const [error, setError] = useState("");
+  const deleted = useRef(false);
   const cache = useQueryClient();
   const mutation = useMutation({
+    mutationKey: templatesOptions(store).queryKey,
     mutationFn: async () => {
       if (remove && template) return removeTemplate(store, template.id);
       await saveTemplate(
@@ -53,6 +52,7 @@ export function TemplateEditor({
     },
     onError: () => toast.error("Could not save this change."),
     onSuccess: async () => {
+      deleted.current = remove;
       toast.success(remove ? "Template deleted." : "Template saved.");
       await cache.invalidateQueries({
         queryKey: templatesOptions(store).queryKey,
@@ -62,7 +62,6 @@ export function TemplateEditor({
   });
   return (
     <LibraryDialog
-      focus={focus}
       title={
         remove
           ? "Delete template?"
@@ -71,8 +70,13 @@ export function TemplateEditor({
             : "New template"
       }
       busy={mutation.isPending}
-      close={close}
       destructive={remove}
+      finalFocus={
+        remove
+          ? () =>
+              deleted.current ? document.getElementById("new-template") : true
+          : undefined
+      }
       action={remove ? "Delete template" : "Save template"}
       error={
         error ||

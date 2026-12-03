@@ -1,6 +1,11 @@
 import { toast } from "sonner";
 import { useEffect, useId, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import type { Id } from "@orcascout/backend/dataModel";
 import type { BoardStore } from "../../data/jobs";
 import {
@@ -19,7 +24,9 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import {
   Dialog,
+  DialogTrigger,
   DialogHeader,
+  DialogFooter,
   DialogPanel,
   DialogPopup,
   DialogTitle,
@@ -28,8 +35,7 @@ import { PageHeading } from "./page-heading";
 import { LibraryDialog, LibraryField, LibraryMessage } from "./library-fields";
 
 type Operation =
-  | { kind: "upload" }
-  | { kind: "rename" | "remove" | "open"; cv: CvVersion };
+  { kind: "upload" } | { kind: "rename" | "remove" | "open"; cv: CvVersion };
 
 function CvEditor({
   store,
@@ -48,8 +54,10 @@ function CvEditor({
   const uploaded = useRef<Id<"_storage">>(undefined);
   const cache = useQueryClient();
   const remove = operation.kind === "remove";
+  const deleted = useRef(false);
   const rename = operation.kind === "rename";
   const save = useMutation({
+    mutationKey: cvsOptions(store).queryKey,
     mutationFn: async () => {
       if (cv && remove) return removeCv(store, cv.id);
       if (cv && rename) return renameCv(store, cv.id, name);
@@ -60,6 +68,7 @@ function CvEditor({
     },
     onError: () => toast.error("Could not save this change."),
     onSuccess: async () => {
+      deleted.current = remove;
       toast.success(
         remove ? "CV deleted." : rename ? "CV renamed." : "CV uploaded.",
       );
@@ -91,7 +100,6 @@ function CvEditor({
             ? "Rename CV version"
             : "Upload CV"
       }
-      close={close}
       submit={() => {
         if (!remove && !name.trim()) {
           setInputError("Enter a version name.");
@@ -107,6 +115,12 @@ function CvEditor({
       action={remove ? "Delete version" : rename ? "Save name" : "Upload"}
       busy={save.isPending}
       destructive={remove}
+      finalFocus={
+        remove
+          ? () =>
+              deleted.current ? document.getElementById("upload-cv") : true
+          : undefined
+      }
       error={
         inputError ||
         (save.isError
@@ -148,12 +162,10 @@ function CvEditor({
 function CvDetails({
   store,
   cv,
-  close,
   edit,
 }: {
   store: BoardStore;
   cv: CvVersion;
-  close: () => void;
   edit: (kind: "rename" | "remove") => void;
 }) {
   const [asset, setAsset] = useState<{
@@ -193,17 +205,12 @@ function CvDetails({
     };
   }, [store, cv.id, cv.name, cv.hasFile, attempt]);
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
-    >
-      <DialogPopup>
-        <DialogHeader>
-          <DialogTitle>{cv.name}</DialogTitle>
-        </DialogHeader>
-        <DialogPanel className="grid gap-4">
+    <DialogPopup>
+      <DialogHeader>
+        <DialogTitle>{cv.name}</DialogTitle>
+      </DialogHeader>
+      <DialogPanel>
+        <div className="grid gap-4">
           {!cv.hasFile ? (
             <p>This version has no attached file.</p>
           ) : asset ? (
@@ -238,17 +245,17 @@ function CvDetails({
           ) : (
             <output>Preparing file…</output>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => edit("rename")}>
-              Rename version
-            </Button>
-            <Button variant="destructive" onClick={() => edit("remove")}>
-              Delete version
-            </Button>
-          </div>
-        </DialogPanel>
-      </DialogPopup>
-    </Dialog>
+        </div>
+      </DialogPanel>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => edit("rename")}>
+          Rename version
+        </Button>
+        <Button variant="destructive" onClick={() => edit("remove")}>
+          Delete version
+        </Button>
+      </DialogFooter>
+    </DialogPopup>
   );
 }
 
@@ -259,14 +266,24 @@ export function CvLibrary() {
 function CvList({ store }: { store: BoardStore }) {
   const query = useQuery(cvsOptions(store));
   const [operation, setOperation] = useState<Operation>();
+  const busy = useIsMutating({ mutationKey: cvsOptions(store).queryKey }) > 0;
   return (
-    <>
+    <Dialog
+      open={Boolean(operation)}
+      onOpenChange={(open) => {
+        if (!open && !busy) setOperation(undefined);
+      }}
+    >
       <PageHeading
         title="CVs"
         action={
-          <Button onClick={() => setOperation({ kind: "upload" })}>
+          <DialogTrigger
+            id="upload-cv"
+            render={<Button />}
+            onClick={() => setOperation({ kind: "upload" })}
+          >
             Upload CV
-          </Button>
+          </DialogTrigger>
         }
       />
       {query.isPending ? (
@@ -288,13 +305,13 @@ function CvList({ store }: { store: BoardStore }) {
             >
               <div className="min-w-0">
                 <h2>
-                  <Button
-                    variant="link"
+                  <DialogTrigger
+                    render={<Button variant="link" />}
                     aria-label={"Open " + cv.name}
                     onClick={() => setOperation({ kind: "open", cv })}
                   >
                     {cv.name}
-                  </Button>
+                  </DialogTrigger>
                 </h2>
                 <p className="text-sm text-muted-foreground">
                   {new Date(cv.createdAt).toLocaleDateString(undefined, {
@@ -311,7 +328,6 @@ function CvList({ store }: { store: BoardStore }) {
           <CvDetails
             store={store}
             cv={operation.cv}
-            close={() => setOperation(undefined)}
             edit={(kind) => setOperation({ kind, cv: operation.cv })}
           />
         ) : (
@@ -321,6 +337,6 @@ function CvList({ store }: { store: BoardStore }) {
             close={() => setOperation(undefined)}
           />
         ))}
-    </>
+    </Dialog>
   );
 }

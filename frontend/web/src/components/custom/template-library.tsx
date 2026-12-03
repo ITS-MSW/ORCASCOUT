@@ -1,6 +1,6 @@
 import { toast } from "sonner";
-import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { Field as FormField, FieldLabel } from "../ui/field";
 import {
   matchesTemplate,
@@ -14,12 +14,13 @@ import { Checkbox } from "../ui/checkbox";
 import { Input } from "../ui/input";
 import {
   Dialog,
+  DialogTrigger,
   DialogHeader,
+  DialogFooter,
   DialogPanel,
   DialogPopup,
   DialogTitle,
 } from "../ui/dialog";
-import { useDialogFocus, type DialogFocus } from "./use-dialog-focus";
 import { LibraryMessage } from "./library-fields";
 import { TemplateEditor } from "./template-editor";
 import { PageHeading } from "./page-heading";
@@ -29,16 +30,12 @@ type Selection =
 
 function TemplateDetails({
   row,
-  close,
   edit,
   remove,
-  focus,
 }: {
   row: Template;
-  close: () => void;
   edit: () => void;
   remove: () => void;
-  focus: DialogFocus;
 }) {
   async function copy(value: string, copied: string) {
     try {
@@ -51,17 +48,12 @@ function TemplateDetails({
     }
   }
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
-    >
-      <DialogPopup {...focus}>
-        <DialogHeader>
-          <DialogTitle>{row.title}</DialogTitle>
-        </DialogHeader>
-        <DialogPanel className="grid gap-4">
+    <DialogPopup>
+      <DialogHeader>
+        <DialogTitle>{row.title}</DialogTitle>
+      </DialogHeader>
+      <DialogPanel>
+        <div className="grid gap-4">
           {row.subject && (
             <section className="grid gap-2">
               <h3 className="text-sm font-medium">Subject</h3>
@@ -99,27 +91,27 @@ function TemplateDetails({
               {row.tags.join(" · ")}
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              onClick={() =>
-                void copy(
-                  row.subject ? row.subject + "\n\n" + row.body : row.body,
-                  "Template copied.",
-                )
-              }
-            >
-              Copy all
-            </Button>
-            <Button variant="outline" onClick={edit}>
-              Edit template
-            </Button>
-            <Button variant="ghost" onClick={remove}>
-              Delete
-            </Button>
-          </div>
-        </DialogPanel>
-      </DialogPopup>
-    </Dialog>
+        </div>
+      </DialogPanel>
+      <DialogFooter>
+        <Button
+          onClick={() =>
+            void copy(
+              row.subject ? row.subject + "\n\n" + row.body : row.body,
+              "Template copied.",
+            )
+          }
+        >
+          Copy all
+        </Button>
+        <Button variant="outline" onClick={edit}>
+          Edit template
+        </Button>
+        <Button variant="ghost" onClick={remove}>
+          Delete
+        </Button>
+      </DialogFooter>
+    </DialogPopup>
   );
 }
 
@@ -142,42 +134,26 @@ function TemplateList({ store }: { store: BoardStore }) {
     selection && "id" in selection
       ? rows.find((row) => row.id === selection.id)
       : undefined;
-  const trigger = useRef<HTMLButtonElement>(null);
-  const newTemplate = useRef<HTMLButtonElement>(null);
-  const { ref } = useDialogFocus(
-    selection?.kind === "detail" || selection?.kind === "remove"
-      ? "button"
-      : "input",
-  );
-  // Detail, edit and delete are successive dialogs in one flow. Restore the
-  // list trigger only when the flow ends and the updated list is mounted.
-  const focus = { ref, finalFocus: false };
-  function open(next: Selection, button: HTMLButtonElement) {
-    trigger.current = button;
-    setSelection(next);
-  }
-  const dialogVisible = selection?.kind === "create" || selected !== undefined;
-  useEffect(() => {
-    if (dialogVisible || !trigger.current) return;
-    const button = trigger.current.isConnected
-      ? trigger.current
-      : newTemplate.current;
-    trigger.current = null;
-    if (document.activeElement === document.body)
-      button?.focus({ preventScroll: true });
-  }, [dialogVisible]);
+  const busy =
+    useIsMutating({ mutationKey: templatesOptions(store).queryKey }) > 0;
   const close = () => setSelection(undefined);
   return (
-    <>
+    <Dialog
+      open={Boolean(selection && (selection.kind === "create" || selected))}
+      onOpenChange={(open) => {
+        if (!open && !busy) close();
+      }}
+    >
       <PageHeading
         title="Templates"
         action={
-          <Button
-            ref={newTemplate}
-            onClick={(event) => open({ kind: "create" }, event.currentTarget)}
+          <DialogTrigger
+            id="new-template"
+            render={<Button />}
+            onClick={() => setSelection({ kind: "create" })}
           >
             New template
-          </Button>
+          </DialogTrigger>
         }
       />
       {query.isPending ? (
@@ -193,17 +169,17 @@ function TemplateList({ store }: { store: BoardStore }) {
       ) : (
         <div className="grid gap-4">
           <section aria-label="Filter templates" className="grid gap-3">
-            <FormField className="grid max-w-md gap-1.5">
-              <FieldLabel className="text-sm font-medium">
-                Search templates
-              </FieldLabel>
-              <Input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                type="search"
-                placeholder="Search title, subject or message"
-              />
-            </FormField>
+            <div className="max-w-md">
+              <FormField>
+                <FieldLabel>Search templates</FieldLabel>
+                <Input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  type="search"
+                  placeholder="Search title, subject or message"
+                />
+              </FormField>
+            </div>
             {available.length > 0 && (
               <fieldset className="flex flex-wrap gap-2">
                 <legend className="mb-2 text-sm font-medium">Tags</legend>
@@ -257,18 +233,15 @@ function TemplateList({ store }: { store: BoardStore }) {
                     </span>
                   )}
                   <div>
-                    <Button
-                      variant="outline"
+                    <DialogTrigger
+                      render={<Button variant="outline" />}
                       aria-label={"Open " + row.title}
-                      onClick={(event) =>
-                        open(
-                          { kind: "detail", id: row.id },
-                          event.currentTarget,
-                        )
+                      onClick={() =>
+                        setSelection({ kind: "detail", id: row.id })
                       }
                     >
                       Open template
-                    </Button>
+                    </DialogTrigger>
                   </div>
                 </li>
               ))}
@@ -277,13 +250,11 @@ function TemplateList({ store }: { store: BoardStore }) {
         </div>
       )}
       {selection?.kind === "create" && (
-        <TemplateEditor store={store} close={close} focus={focus} />
+        <TemplateEditor store={store} close={close} />
       )}
       {selected && selection?.kind === "detail" && (
         <TemplateDetails
           row={selected}
-          close={close}
-          focus={focus}
           edit={() => setSelection({ kind: "edit", id: selected.id })}
           remove={() => setSelection({ kind: "remove", id: selected.id })}
         />
@@ -292,12 +263,11 @@ function TemplateList({ store }: { store: BoardStore }) {
         (selection?.kind === "edit" || selection?.kind === "remove") && (
           <TemplateEditor
             store={store}
-            focus={focus}
             template={selected}
             remove={selection.kind === "remove"}
             close={close}
           />
         )}
-    </>
+    </Dialog>
   );
 }

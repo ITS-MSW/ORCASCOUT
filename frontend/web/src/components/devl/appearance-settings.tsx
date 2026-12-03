@@ -147,20 +147,21 @@ export function AppearanceSettings() {
       <Section title="Theme">
         <RadioGroupPrimitive
           aria-label="Theme"
-          className="mt-4 grid grid-cols-3 gap-3 sm:gap-4"
           value={theme ?? "system"}
           onValueChange={(value) => {
             if (themeOptions.some((option) => option.value === value))
               setTheme(String(value));
           }}
         >
-          {themeOptions.map((option) => (
-            <ThemeCard
-              key={option.value}
-              label={option.label}
-              value={option.value}
-            />
-          ))}
+          <div className="mt-4 grid grid-cols-3 gap-3 sm:gap-4">
+            {themeOptions.map((option) => (
+              <ThemeCard
+                key={option.value}
+                label={option.label}
+                value={option.value}
+              />
+            ))}
+          </div>
         </RadioGroupPrimitive>
       </Section>
       <Section

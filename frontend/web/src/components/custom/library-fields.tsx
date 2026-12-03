@@ -1,10 +1,10 @@
-import type { DialogFocus } from "./use-dialog-focus";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Field as FormField, FieldLabel } from "../ui/field";
 import { Textarea } from "../ui/textarea";
 import { Button } from "../ui/button";
 import {
-  Dialog,
+  DialogClose,
+  DialogFooter,
   DialogHeader,
   DialogPanel,
   DialogPopup,
@@ -28,8 +28,8 @@ export function LibraryField({
   required?: boolean;
 }) {
   return (
-    <FormField className="grid gap-1.5">
-      <FieldLabel className="text-sm font-medium">{label}</FieldLabel>
+    <FormField>
+      <FieldLabel>{label}</FieldLabel>
       {multiline ? (
         <Textarea
           value={value}
@@ -51,73 +51,62 @@ export function LibraryField({
 
 export function LibraryDialog({
   title,
-  close,
   submit,
   action,
   busy,
   error,
   destructive,
-  focus,
+  finalFocus,
   children,
 }: {
   title: string;
-  close: () => void;
   submit: () => void;
   action: string;
   busy: boolean;
   error?: string;
   destructive?: boolean;
-  focus?: DialogFocus;
+  finalFocus?: () => HTMLElement | true | null;
   children: ReactNode;
 }) {
+  const formId = useId();
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) close();
-      }}
-    >
-      <DialogPopup {...focus} showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
-        <DialogPanel className="grid gap-4">
-          <form
-            className="grid gap-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!busy) submit();
-            }}
-          >
-            <fieldset disabled={busy} className="grid min-w-0 gap-4">
-              {children}
-            </fieldset>
-            {error && (
-              <p role="alert" className="text-sm text-destructive-foreground">
-                {error}
-              </p>
-            )}
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={close}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                variant={destructive ? "destructive" : "default"}
-                disabled={busy}
-              >
-                {busy ? "Saving…" : action}
-              </Button>
-            </div>
-          </form>
-        </DialogPanel>
-      </DialogPopup>
-    </Dialog>
+    <DialogPopup finalFocus={finalFocus} closeProps={{ disabled: busy }}>
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+      </DialogHeader>
+      <DialogPanel>
+        <form
+          id={formId}
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!busy) submit();
+          }}
+        >
+          <fieldset disabled={busy} className="grid min-w-0 gap-4">
+            {children}
+          </fieldset>
+          {error && (
+            <p role="alert" className="text-sm text-destructive-foreground">
+              {error}
+            </p>
+          )}
+        </form>
+      </DialogPanel>
+      <DialogFooter>
+        <DialogClose disabled={busy} render={<Button variant="outline" />}>
+          Cancel
+        </DialogClose>
+        <Button
+          form={formId}
+          type="submit"
+          variant={destructive ? "destructive" : "default"}
+          disabled={busy}
+        >
+          {busy ? "Saving…" : action}
+        </Button>
+      </DialogFooter>
+    </DialogPopup>
   );
 }
 

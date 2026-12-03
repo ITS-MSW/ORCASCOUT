@@ -7,7 +7,7 @@ import { SelectGroup, SelectItem, SelectGroupLabel } from "../ui/select";
 import { PickerField } from "./picker-field";
 import { Copy, Mail, User } from "@keyline-icons/react/duotone";
 import { Button } from "../ui/button";
-import { useDialogFocus } from "./use-dialog-focus";
+import { Dialog, DialogTrigger } from "../ui/dialog";
 import { DirectoryEditor } from "./directory-editor";
 
 export function JobConnection({ job }: { job: Job }) {
@@ -16,7 +16,7 @@ export function JobConnection({ job }: { job: Job }) {
   const directory = useQuery(directoryOptions(store));
   const [creating, setCreating] = useState<DirectoryLink["kind"] | null>(null);
   const panelId = useId();
-  const editorFocus = useDialogFocus('input[name="name"]');
+  const [editorBusy, setEditorBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -129,80 +129,85 @@ export function JobConnection({ job }: { job: Job }) {
           </Button>
         </div>
       )}
-      <div id={panelId} hidden={!expanded}>
-        {expanded && (
-          <div className="grid min-w-0 gap-3">
-            <PickerField
-              layout="field"
-              label="Contact or company"
-              placeholder="Choose a contact or company"
-              value={current ? key(current) : hasLink ? "unavailable" : null}
-              isDisabled={!directory.data || busy}
-              onChange={(value) => {
-                if (value === "") {
-                  void choose(null);
-                  return;
-                }
-                const target = entries.find((entry) => key(entry) === value);
-                if (target) void choose(target);
-              }}
-            >
-              <SelectItem value="">No connection</SelectItem>
-              {hasLink && !current && (
-                <SelectItem value="unavailable" disabled>
-                  Unavailable entry
-                </SelectItem>
+      <Dialog
+        open={Boolean(creating)}
+        onOpenChange={(open) => {
+          if (!open && !editorBusy) setCreating(null);
+        }}
+      >
+        <div id={panelId} hidden={!expanded}>
+          {expanded && (
+            <div className="grid min-w-0 gap-3">
+              <PickerField
+                layout="field"
+                label="Contact or company"
+                placeholder="Choose a contact or company"
+                value={current ? key(current) : hasLink ? "unavailable" : null}
+                isDisabled={!directory.data || busy}
+                onChange={(value) => {
+                  if (value === "") {
+                    void choose(null);
+                    return;
+                  }
+                  const target = entries.find((entry) => key(entry) === value);
+                  if (target) void choose(target);
+                }}
+              >
+                <SelectItem value="">No connection</SelectItem>
+                {hasLink && !current && (
+                  <SelectItem value="unavailable" disabled>
+                    Unavailable entry
+                  </SelectItem>
+                )}
+                {(["contact", "company"] as const).map((kind) => (
+                  <SelectGroup key={kind}>
+                    <SelectGroupLabel>
+                      {kind === "contact" ? "Contacts" : "Companies"}
+                    </SelectGroupLabel>
+                    {entries
+                      .filter((e) => e.kind === kind)
+                      .map((entry) => (
+                        <SelectItem key={key(entry)} value={key(entry)}>
+                          {entry.name}
+                        </SelectItem>
+                      ))}
+                  </SelectGroup>
+                ))}
+              </PickerField>
+              {directory.data && (
+                <div className="flex flex-wrap gap-2">
+                  <DialogTrigger
+                    render={<Button size="sm" variant="outline" />}
+                    disabled={busy}
+                    onClick={() => setCreating("contact")}
+                  >
+                    New contact
+                  </DialogTrigger>
+                  <DialogTrigger
+                    render={<Button size="sm" variant="outline" />}
+                    disabled={busy}
+                    onClick={() => setCreating("company")}
+                  >
+                    New company
+                  </DialogTrigger>
+                </div>
               )}
-              {(["contact", "company"] as const).map((kind) => (
-                <SelectGroup key={kind}>
-                  <SelectGroupLabel>
-                    {kind === "contact" ? "Contacts" : "Companies"}
-                  </SelectGroupLabel>
-                  {entries
-                    .filter((e) => e.kind === kind)
-                    .map((entry) => (
-                      <SelectItem key={key(entry)} value={key(entry)}>
-                        {entry.name}
-                      </SelectItem>
-                    ))}
-                </SelectGroup>
-              ))}
-            </PickerField>
-            {directory.data && (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => setCreating("contact")}
-                >
-                  New contact
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => setCreating("company")}
-                >
-                  New company
-                </Button>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
+        </div>
+        {message && <output>{message}</output>}
+        {creating && (
+          <DirectoryEditor
+            busy={editorBusy}
+            setBusy={setEditorBusy}
+            kind={creating}
+            onSaved={(id) => {
+              setCreating(null);
+              void choose({ kind: creating, id });
+            }}
+          />
         )}
-      </div>
-      {message && <output>{message}</output>}
-      {creating && (
-        <DirectoryEditor
-          focus={editorFocus}
-          kind={creating}
-          onClose={() => setCreating(null)}
-          onSaved={(id) => {
-            setCreating(null);
-            void choose({ kind: creating, id });
-          }}
-        />
-      )}
+      </Dialog>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -13,7 +13,7 @@ import { jobsOptions, type Job } from "../../data/jobs";
 import { useWorkspace } from "../../lib/workspace";
 import { Button } from "../ui/button";
 import {
-  Dialog,
+  DialogFooter,
   DialogHeader,
   DialogPanel,
   DialogPopup,
@@ -28,7 +28,11 @@ export function DirectoryDetails({
   onClose,
   onEdit,
   onSelect,
+  busy,
+  setBusy,
 }: {
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
   entry: DirectoryEntry;
   directory: Directory;
   jobs: Job[];
@@ -39,8 +43,8 @@ export function DirectoryDetails({
   const { store } = useWorkspace();
   const cache = useQueryClient();
   const [confirm, setConfirm] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const deleted = useRef(false);
   const isCompany = entry.kind === "company";
   const contacts = isCompany
     ? directory.contacts.filter((c) => c.companyId === entry.id)
@@ -67,6 +71,7 @@ export function DirectoryDetails({
     try {
       if (action === "log") await logContact(store, entry.id);
       else await removeEntry(store, entry);
+      deleted.current = action === "delete";
       await Promise.all([
         cache.invalidateQueries({ queryKey: directoryOptions(store).queryKey }),
         ...(action === "delete"
@@ -101,43 +106,30 @@ export function DirectoryDetails({
     }
   }
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !busy) onClose();
-      }}
+    <DialogPopup
+      finalFocus={
+        confirm
+          ? () =>
+              deleted.current
+                ? document.getElementById("add-" + entry.kind)
+                : true
+          : undefined
+      }
+      closeProps={{ disabled: busy }}
     >
-      <DialogPopup showCloseButton={!busy && !confirm}>
-        <DialogHeader>
-          <DialogTitle>
-            {confirm ? `Delete ${entry.name}?` : entry.name}
-          </DialogTitle>
-        </DialogHeader>
-        <DialogPanel className="grid gap-4">
+      <DialogHeader>
+        <DialogTitle>
+          {confirm ? `Delete ${entry.name}?` : entry.name}
+        </DialogTitle>
+      </DialogHeader>
+      <DialogPanel>
+        <div className="grid gap-4">
           {confirm ? (
-            <>
-              <p>
-                {isCompany
-                  ? "Related contacts and jobs will keep their records and lose this company link."
-                  : "Related jobs will keep their records and lose this contact link."}
-              </p>
-              <div className="flex flex-wrap justify-end gap-2">
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => setConfirm(false)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  variant="destructive"
-                  disabled={busy}
-                  onClick={() => void run("delete")}
-                >
-                  Delete {entry.kind}
-                </Button>
-              </div>
-            </>
+            <p>
+              {isCompany
+                ? "Related contacts and jobs will keep their records and lose this company link."
+                : "Related jobs will keep their records and lose this contact link."}
+            </p>
           ) : (
             <>
               {!isCompany && (
@@ -271,31 +263,52 @@ export function DirectoryDetails({
                   ))}
                 </ul>
               </section>
-              <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-                {!isCompany && (
-                  <Button disabled={busy} onClick={() => void run("log")}>
-                    Log contact
-                  </Button>
-                )}
-                <Button variant="outline" disabled={busy} onClick={onEdit}>
-                  Edit {entry.kind}
-                </Button>
-                <Button
-                  variant="destructive"
-                  disabled={busy}
-                  onClick={() => {
-                    setConfirm(true);
-                    setError("");
-                  }}
-                >
-                  Delete
-                </Button>
-              </div>
             </>
           )}
           {error && <p role="alert">{error}</p>}
-        </DialogPanel>
-      </DialogPopup>
-    </Dialog>
+        </div>
+      </DialogPanel>
+      <DialogFooter>
+        {confirm ? (
+          <>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setConfirm(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={() => void run("delete")}
+            >
+              Delete {entry.kind}
+            </Button>
+          </>
+        ) : (
+          <>
+            {!isCompany && (
+              <Button disabled={busy} onClick={() => void run("log")}>
+                Log contact
+              </Button>
+            )}
+            <Button variant="outline" disabled={busy} onClick={onEdit}>
+              Edit {entry.kind}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={() => {
+                setConfirm(true);
+                setError("");
+              }}
+            >
+              Delete
+            </Button>
+          </>
+        )}
+      </DialogFooter>
+    </DialogPopup>
   );
 }
