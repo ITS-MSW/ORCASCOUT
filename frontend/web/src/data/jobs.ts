@@ -1,3 +1,4 @@
+import { beforeBrowserRead, browserKey } from "../lib/browser-workspace";
 import { queryOptions } from "@tanstack/react-query";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "@orcascout/backend/api";
@@ -16,26 +17,33 @@ export const stageName = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1);
 export type Job = Pick<
   Doc<"jobs">,
-  "title" | "companyName" | "status" | "location" | "createdAt"
-> & { id: string };
-export type NewJob = Pick<Job, "title" | "companyName" | "location">;
+  "title" | "companyName" | "status" | "location" | "createdAt" | "url" | "salary" | "remoteType" | "notes"
+> & { id: string; contactId?: string; emailDbCompanyId?: string };
+export type NewJob = Pick<Job, "title" | "companyName" | "location" | "url" | "salary" | "remoteType" | "notes">;
+export type DirectoryLink = { kind: "contact" | "company"; id: string };
 export interface BoardStore {
   scope: string;
+  client?: () => Promise<ConvexHttpClient>;
   list: () => Promise<Job[]>;
   create: (draft: NewJob) => Promise<void>;
+  update: (id: string, draft: NewJob) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+  link: (id: string, target: DirectoryLink | null) => Promise<void>;
   move: (id: string, status: string) => Promise<void>;
 }
 export const guest: BoardStore = {
   scope: "guest",
   list: async () => [],
-  create: async () => {
-    throw new Error("Choose a workspace first.");
-  },
-  move: async () => {
-    throw new Error("Choose a workspace first.");
-  },
+  create: signInRequired,
+  update: signInRequired,
+  remove: signInRequired,
+  link: signInRequired,
+  move: signInRequired,
 };
-const localKey = "orcascout.local-board.v1";
+async function signInRequired(): Promise<never> {
+  throw new Error("Sign in to change applications.");
+}
+const localKey = browserKey("orcascout.local-board.v1");
 function localJobs(): Job[] {
   const raw = localStorage.getItem(localKey);
   if (raw === null) return [];
@@ -53,13 +61,29 @@ function localJobs(): Job[] {
         (row.location === undefined || typeof row.location === "string"),
     )
   ) {
-    throw new Error("This browser’s local board could not be read.");
+    throw new Error("Could not load your jobs. Reload the page and try again.");
   }
   return rows;
 }
+function changeLocalJob(id: string, change: (job: Job) => Job | null) {
+  const jobs = localJobs();
+  if (!jobs.some(job => job.id === id)) throw new Error("Application unavailable.");
+  const updated = jobs.flatMap(job => job.id === id ? change(job) ?? [] : job);
+  localStorage.setItem(localKey, JSON.stringify(updated));
+}
+export function unlinkLocalDirectoryEntry(kind: DirectoryLink["kind"], id: string) {
+  const field = kind === "contact" ? "contactId" : "emailDbCompanyId";
+  const jobs = localJobs();
+  if (jobs.some(job => job[field] === id)) {
+    localStorage.setItem(localKey, JSON.stringify(jobs.map(job => job[field] === id ? {...job, [field]: undefined} : job)));
+  }
+}
 export const local: BoardStore = {
   scope: "local",
-  list: async () => localJobs(),
+  async list() {
+    await beforeBrowserRead();
+    return localJobs();
+  },
   async create(draft) {
     const id = Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
       n.toString(16),
@@ -73,20 +97,37 @@ export const local: BoardStore = {
     );
   },
   async move(id, status) {
-    const jobs = localJobs();
-    if (!jobs.some((j) => j.id === id))
-      throw new Error("This application is no longer available.");
-    localStorage.setItem(
-      localKey,
-      JSON.stringify(jobs.map((j) => (j.id === id ? { ...j, status } : j))),
-    );
+    changeLocalJob(id, job => ({...job, status}));
+  },
+  async update(id, draft) {
+    changeLocalJob(id, job => ({...job, ...draft}));
+  },
+  async remove(id) {
+    changeLocalJob(id, () => null);
+  },
+  async link(id, target) {
+    if (target) {
+      const { localDirectory } = await import("./directory");
+      const directory = localDirectory();
+      const entries = target.kind === "contact" ? directory.contacts : directory.companies;
+      if (!entries.some(entry => entry.id === target.id)) {
+        throw new Error("Directory entry unavailable.");
+      }
+    }
+    changeLocalJob(id, job => ({
+      ...job,
+      contactId: target?.kind === "contact" ? target.id : undefined,
+      emailDbCompanyId: target?.kind === "company" ? target.id : undefined,
+    }));
   },
 };
 export function accountStore(
   sessionId: string,
   getToken: () => Promise<string | null>,
 ): BoardStore {
-  async function client() {
+  let enrolled = false;
+  let enrollment: Promise<unknown> | undefined;
+  async function authenticatedClient() {
     const token = await getToken();
     if (!token)
       throw new Error("Your account connection expired. Sign in again.");
@@ -94,25 +135,38 @@ export function accountStore(
     convex.setAuth(token);
     return convex;
   }
+  async function client() {
+    const convex = await authenticatedClient();
+    if (enrolled) return convex;
+    enrollment ??= convex.mutation(api.users.store, {}).then(() => { enrolled = true; }).finally(() => { enrollment = undefined; });
+    await enrollment;
+    // A different session may have become active during enrollment.
+    return authenticatedClient();
+  }
   return {
     scope: "account:" + sessionId,
+    client,
     async list() {
       const rows = await (await client()).query(api.jobs.list, {});
-      return rows.map(
-        ({ _id, title, companyName, status, location, createdAt }) => ({
-          id: _id,
-          title,
-          companyName,
-          status,
-          location,
-          createdAt,
-        }),
-      );
+      return rows.map(({_id, title, companyName, status, location, createdAt, url, salary, notes, remoteType, contactId, emailDbCompanyId}) =>
+        ({id: _id, title, companyName, status, location, createdAt, url, salary, notes, remoteType, contactId, emailDbCompanyId}));
     },
     async create(draft) {
       const convex = await client();
-      await convex.mutation(api.users.store, {});
       await convex.mutation(api.jobs.create, draft);
+    },
+    async update(id, draft) {
+      await (await client()).mutation(api.jobs.update, {id: id as Id<"jobs">, ...draft});
+    },
+    async remove(id) {
+      await (await client()).mutation(api.jobs.remove, {id: id as Id<"jobs">});
+    },
+    async link(id, target) {
+      const convex = await client();
+      const jobId = id as Id<"jobs">;
+      if (!target) await convex.mutation(api.jobs.unlinkDirectoryEntry, {jobId});
+      else if (target.kind === "contact") await convex.mutation(api.jobs.linkContact, {jobId, contactId: target.id as Id<"contacts">});
+      else await convex.mutation(api.jobs.linkCompany, {jobId, companyId: target.id as Id<"companies">});
     },
     async move(id, status) {
       await (

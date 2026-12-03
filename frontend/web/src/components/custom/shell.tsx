@@ -1,11 +1,14 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
-import { User } from "@keyline-icons/react/fill";
+import { buttonVariants } from "../ui/button";
+import { ThemeToggle } from "./theme-toggle";
+import { TopBarOutlet } from "./page-heading";
 import { destinations } from "./navigation";
 import { useWorkspace } from "../../lib/workspace";
 export function Shell() {
+  const [outlet, setOutlet] = useState<HTMLDivElement | null>(null);
   const path = useLocation({ select: (l) => l.pathname });
-  const { store, accountName } = useWorkspace();
+  const { accountName } = useWorkspace();
   const title =
     destinations.find((d) => d.to === path)?.label ??
     (path === "/" ? "Welcome" : "Account");
@@ -20,45 +23,41 @@ export function Shell() {
       <header className="appbar">
         <Link to="/" className="wordmark" aria-label="OrcaScout home">
           <img src="/orca-mark.png" alt="" width="38" height="38" />
-          OrcaScout
+          <span>OrcaScout</span>
         </Link>
-        <span className="workspace-mode">
-          <i aria-hidden />
-          {store.scope === "local"
-            ? "Local demo"
-            : store.scope === "guest"
-              ? "Workspace preview"
-              : "Personal workspace"}
-        </span>
+        <div ref={setOutlet} className="topbar-actions" />
+        <ThemeToggle />
       </header>
       <nav className="rail" aria-label="Workspace navigation">
-        {destinations
-          .filter((d) => d.to !== "/profile")
-          .map(({ to, label, icon: Icon }) => (
-            <Link
-              key={to}
-              to={to}
-              aria-label={label}
-              title={label}
-              className="rail-link"
-              activeProps={{ "aria-current": "page" }}
-            >
-              <Icon size={22} aria-hidden />
-              <span>{label}</span>
-            </Link>
-          ))}
+        {destinations.map(({ to, label, icon: Icon }) => (
+          <Link
+            key={to}
+            to={to}
+            aria-label={
+              to === "/profile" && accountName
+                ? "Account: " + accountName
+                : label
+            }
+            title={label}
+            className={buttonVariants({
+              variant: path === to ? "secondary" : "ghost",
+              size: "icon",
+            })}
+            data-destination={to}
+            activeProps={{ "aria-current": "page" }}
+          >
+            <Icon size={16} aria-hidden />
+          </Link>
+        ))}
       </nav>
-      <Link
-        to="/profile"
-        title="Profile"
-        aria-label={accountName ? "Account: " + accountName : "Profile"}
-        className="account-link"
-        activeProps={{ "aria-current": "page" }}
+      <main
+        id="workspace"
+        tabIndex={-1}
+        className={path === "/jobs" ? "workspace workspace-board" : "workspace"}
       >
-        <User size={22} aria-hidden />
-      </Link>
-      <main id="workspace" tabIndex={-1} className="workspace">
-        <Outlet />
+        <TopBarOutlet.Provider value={outlet}>
+          <Outlet />
+        </TopBarOutlet.Provider>
       </main>
     </>
   );

@@ -3,7 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 
 /** Private template illustration. Geometry exported from Figma node 4488:11844. */
-export function ProjectBoardEmptyState({ preview }: { preview: boolean }) {
+export function ProjectBoardEmptyState() {
   const reduceMotion = useReducedMotion();
   const cardDuration = 0.32;
   const linesDuration = 0.32;
@@ -138,7 +138,7 @@ export function ProjectBoardEmptyState({ preview }: { preview: boolean }) {
           </motion.g>
         </svg>
         <p className="absolute top-[87px] left-0 w-full text-center text-body-2-medium text-text-tertiary">
-          {preview ? "Preview column" : "No applications"}
+          No applications
         </p>
       </div>
     </motion.div>

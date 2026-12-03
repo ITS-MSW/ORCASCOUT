@@ -1,10 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { DeferredSection } from "../components/custom/sections";
+import { DirectoryPage } from "../components/custom/directory-page";
+import { directoryOptions } from "../data/directory";
+import { jobsOptions } from "../data/jobs";
+
 export const Route = createFileRoute("/emails")({
-  component: () => (
-    <DeferredSection
-      title="Email DB"
-      description="Recruiter and company contacts will appear here when the address book is connected."
-    />
-  ),
+  loader: async ({ context: { queryClient, store } }) => {
+    if (store.scope === "guest") return;
+    await Promise.all([
+      queryClient.ensureQueryData(directoryOptions(store)),
+      queryClient.ensureQueryData(jobsOptions(store)),
+    ]);
+  },
+  component: DirectoryPage,
 });

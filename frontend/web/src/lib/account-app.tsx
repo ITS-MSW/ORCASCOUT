@@ -1,13 +1,14 @@
 import { Component, useMemo, type ReactNode } from "react";
 import { ClerkProvider, useAuth, useClerk, useUser } from "@clerk/react";
-import { accountStore } from "../data/jobs";
+import { accountStore, guest } from "../data/jobs";
 import { App } from "../app";
 function Connected() {
   const { isLoaded, isSignedIn, sessionId } = useAuth();
   const clerk = useClerk();
   const { user } = useUser();
   const store = useMemo(() => {
-    if (!isLoaded || !isSignedIn || !sessionId) return;
+    if (!isLoaded || (isSignedIn && !sessionId)) return guest;
+    if (!isSignedIn) return;
     return accountStore(sessionId, async () => {
       const session = clerk.session;
       if (session?.id !== sessionId) return null;
@@ -20,9 +21,7 @@ function Connected() {
       account={{
         store,
         accountName: user?.fullName ?? user?.primaryEmailAddress?.emailAddress,
-        authMessage: isLoaded
-          ? "Sign in to open your account board."
-          : "Connecting to sign-in…",
+        authMessage: isLoaded ? "Sign in to your account." : "Signing in…",
         signIn:
           isLoaded && !isSignedIn
             ? () => clerk.openSignIn({ fallbackRedirectUrl: "/jobs" })
@@ -43,7 +42,16 @@ class AuthBoundary extends Component<
     return { failed: true };
   }
   render() {
-    return this.state.failed ? <App /> : this.props.children;
+    return this.state.failed ? (
+      <App
+        account={{
+          store: guest,
+          authMessage: "Sign-in is unavailable. Reload to try again.",
+        }}
+      />
+    ) : (
+      this.props.children
+    );
   }
 }
 export default function AccountApp() {

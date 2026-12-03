@@ -102,7 +102,7 @@ function SortableTicket({
       data-job-id={ticket.id}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cx(
-        "shrink-0 touch-manipulation rounded-xl outline-none focus-visible:ring-[2.5px] focus-visible:ring-border-button-hover",
+        "block w-full min-w-0 shrink-0 touch-manipulation rounded-xl outline-none focus-visible:ring-[2.5px] focus-visible:ring-border-button-hover",
         isDragging && "opacity-20",
       )}
       {...attributes}
@@ -196,11 +196,9 @@ function TicketPresence({
 
 export function BoardColumn({
   column,
-  preview,
   onOpen,
 }: {
   column: ProjectColumn;
-  preview: boolean;
   onOpen: (id: string) => void;
 }) {
   const [scrollFade, setScrollFade] = useState(0);
@@ -213,6 +211,7 @@ export function BoardColumn({
     <section
       ref={setNodeRef}
       data-stage={column.id}
+      id={`stage-${column.id}`}
       aria-label={column.title}
       className={cx(
         "relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden board-column rounded-2xl bg-background-secondary-default pt-3",
@@ -224,9 +223,26 @@ export function BoardColumn({
         <div className="flex min-w-0 items-center gap-1.5">
           <i className="stage-mark" aria-hidden />
           <h2 className="truncate text-body-medium text-text-primary">
-            {column.title}
+            <a
+              href={`#stage-${encodeURIComponent(column.id)}`}
+              onKeyDown={(event) => {
+                if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+                const stage = event.currentTarget.closest("[data-stage]");
+                const next = event.key === "ArrowRight"
+                  ? stage?.nextElementSibling
+                  : stage?.previousElementSibling;
+                const heading = next?.querySelector<HTMLAnchorElement>("h2 a");
+                if (heading) {
+                  event.preventDefault();
+                  heading.focus();
+                }
+              }}
+            >
+              {column.title}
+            </a>
           </h2>
-          <span className="count">{preview ? "—" : column.tickets.length}</span>
+          <span className="count">{column.tickets.length}</span>
         </div>
       </div>
       <div className="relative min-h-0 flex-1">
@@ -282,7 +298,7 @@ export function BoardColumn({
       </div>
       <AnimatePresence>
         {column.tickets.length === 0 ? (
-          <ProjectBoardEmptyState preview={preview} key="empty" />
+          <ProjectBoardEmptyState key="empty" />
         ) : null}
       </AnimatePresence>
     </section>

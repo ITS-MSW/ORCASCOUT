@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { DeferredSection } from "../components/custom/sections";
+import { LibraryAccess } from "../components/custom/library-access";
+import { canOpenLibrary } from "../data/library-account";
+import { CvLibrary } from "../components/custom/cv-library";
+import { cvsOptions } from "../data/cvs";
+
 export const Route = createFileRoute("/cvs")({
-  component: () => (
-    <DeferredSection
-      title="CVs"
-      description="CV versions will appear here when document management is connected."
-    />
-  ),
+  loader: ({ context }) => {
+    if (canOpenLibrary(context.store)) return context.queryClient.prefetchQuery(cvsOptions(context.store));
+  },
+  component: () => <LibraryAccess><CvLibrary /></LibraryAccess>,
 });

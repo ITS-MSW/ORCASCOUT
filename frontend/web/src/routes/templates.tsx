@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { DeferredSection } from "../components/custom/sections";
+import { LibraryAccess } from "../components/custom/library-access";
+import { canOpenLibrary } from "../data/library-account";
+import { TemplateLibrary } from "../components/custom/template-library";
+import { templatesOptions } from "../data/templates";
+
 export const Route = createFileRoute("/templates")({
-  component: () => (
-    <DeferredSection
-      title="Templates"
-      description="Saved email templates will appear here when the template library is connected."
-    />
-  ),
+  loader: ({ context }) => {
+    if (canOpenLibrary(context.store)) return context.queryClient.prefetchQuery(templatesOptions(context.store));
+  },
+  component: () => <LibraryAccess><TemplateLibrary /></LibraryAccess>,
 });

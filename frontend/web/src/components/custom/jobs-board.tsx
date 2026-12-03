@@ -14,8 +14,8 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Plus, Columns3, ArrowRight } from "@keyline-icons/react/duotone";
-import { Link } from "@tanstack/react-router";
+import { getRouteApi } from "@tanstack/react-router";
+import { Plus, Columns3 } from "@keyline-icons/react/duotone";
 import {
   jobsOptions,
   stages,
@@ -35,9 +35,9 @@ import {
 } from "./board-drag";
 import { loadEditor, warmEditor as warm } from "./editor-loader";
 import { BoardColumn, TicketCard } from "./board-column";
-import { AccountActions } from "./account-actions";
 import { PageHeading } from "./page-heading";
 
+const jobsRoute = getRouteApi("/jobs");
 const Editor = lazy(loadEditor);
 
 export function JobsBoard() {
@@ -47,9 +47,15 @@ export function JobsBoard() {
 function Board({ store }: { store: BoardStore }) {
   const { data: jobs } = useSuspenseQuery(jobsOptions(store));
   const client = useQueryClient();
-  const preview = store.scope === "guest";
   const [filter, setFilter] = useState("All stages");
-  const [editor, setEditor] = useState<Job | "new" | null>(null);
+  const { selected } = jobsRoute.useSearch();
+  const navigate = jobsRoute.useNavigate();
+  const [adding, setAdding] = useState(false);
+  const selectedJob = selected
+    ? jobs.find((job) => job.id === selected)
+    : undefined;
+  const editor = adding ? "new" : selectedJob;
+  const openJob = (id: string) => void navigate({ search: { selected: id } });
   const [notice, setNotice] = useState("");
   const refresh = () =>
     client.invalidateQueries({ queryKey: jobsOptions(store).queryKey });
@@ -77,9 +83,10 @@ function Board({ store }: { store: BoardStore }) {
   );
 
   const addButton = useRef<HTMLButtonElement>(null);
-  function closeEditor() {
+  async function closeEditor() {
     const id = editor && editor !== "new" ? editor.id : null;
-    setEditor(null);
+    setAdding(false);
+    if (selected) await navigate({ search: {}, replace: true });
     requestAnimationFrame(() => {
       const card =
         id &&
@@ -135,55 +142,42 @@ function Board({ store }: { store: BoardStore }) {
     <>
       <PageHeading
         title="Job board"
-        description="Track opportunities through every stage of your search."
         action={
-          preview ? (
-            <AccountActions />
-          ) : (
-            <Button
-              ref={addButton}
-              onPress={() => setEditor("new")}
-              onHoverStart={warm}
-              onFocus={warm}
-              onPressStart={warm}
-            >
-              <Plus aria-hidden />
-              Add job
-            </Button>
-          )
+          <Button
+            ref={addButton}
+            onPress={() => setAdding(true)}
+            onHoverStart={warm}
+            onFocus={warm}
+            onPressStart={warm}
+          >
+            <Plus aria-hidden />
+            Add job
+          </Button>
         }
       />
-      {preview && (
-        <section className="board-note">
-          <span className="note-icon">
-            <Columns3 size={22} aria-hidden />
-          </span>
-          <div>
-            <h2>Preview your workspace</h2>
-            <p>
-              Try a local board in this browser, or sign in to see your
-              applications.
-            </p>
-          </div>
-          <Link className="text-link ms-auto" to="/profile">
-            Account <ArrowRight size={16} />
-          </Link>
-        </section>
+      {selected && !selectedJob && (
+        <div className="flex items-center gap-3">
+          <p role="alert">This application is no longer available.</p>
+          <Button variant="outline" onPress={closeEditor}>
+            Dismiss
+          </Button>
+        </div>
       )}
       <div className="board-tools">
         <div className="board-label">
           <Columns3 size={18} aria-hidden /> Pipeline
         </div>
-        <fieldset className="segments">
+        <fieldset className="flex gap-1">
           <legend className="sr-only">Filter stages</legend>
           {["All stages", "Active", "Closed"].map((f) => (
-            <button
+            <Button
+              size="sm" variant={filter === f ? "secondary" : "ghost"}
               key={f}
               aria-pressed={filter === f}
-              onClick={() => setFilter(f)}
+              onPress={() => setFilter(f)}
             >
               {f}
-            </button>
+            </Button>
           ))}
         </fieldset>
       </div>
@@ -232,11 +226,10 @@ function Board({ store }: { store: BoardStore }) {
                   title: stage.charAt(0).toUpperCase() + stage.slice(1),
                   tickets: displayJobs.filter((j) => j.status === stage),
                 }}
-                preview={preview}
                 onOpen={(id) => {
                   if (drag || performance.now() - lastDragEnd.current < 350)
                     return;
-                  setEditor(jobs.find((j) => j.id === id) ?? null);
+                  openJob(id);
                 }}
               />
             ))}
@@ -262,23 +255,32 @@ function Board({ store }: { store: BoardStore }) {
           document.body,
         )}
       </DndContext>
-      <output className="board-foot">
-        {notice ||
-          (preview
-            ? "Account records are hidden in preview."
-            : store.scope === "local"
-              ? "Local demo · Saved only in this browser."
-              : "Personal board")}
-      </output>
+      <output className="board-foot">{notice}</output>
       {editor && (
         <Suspense fallback={<output>Opening editor…</output>}>
           <Editor
+            key={editor === "new" ? "new" : editor.id}
             job={editor === "new" ? undefined : editor}
             close={closeEditor}
             save={async (draft) => {
               await create.mutateAsync(draft);
               if (filter === "Closed") setFilter("All stages");
               setNotice("Job added to Saved.");
+            }}
+            update={async (id, draft) => {
+              await store.update(id, draft);
+              await refresh();
+              setNotice("Application updated.");
+            }}
+            remove={async (id) => {
+              await store.remove(id);
+              await Promise.all([
+                refresh(),
+                client.invalidateQueries({
+                  queryKey: ["directory", store.scope],
+                }),
+              ]);
+              setNotice("Application deleted.");
             }}
             move={moveTo}
           />
