@@ -5,6 +5,8 @@ import {
   motion,
   useMotionValue,
   useReducedMotion,
+  useTransform,
+  type MotionStyle,
 } from "motion/react";
 import {
   type KeyboardEvent,
@@ -17,23 +19,37 @@ import { GripVertical } from "@keyline-icons/react/duotone";
 import { stageName, type Job } from "../../data/jobs";
 import { cn } from "@/lib/utils";
 
+import {
+  JobActionEffect,
+  Monogram,
+  StageCount,
+  stageAppearance,
+  type JobFeedback,
+} from "./jobs-pipeline";
+
 const spring = { type: "spring", stiffness: 520, damping: 40 } as const;
 const glide = { type: "spring", stiffness: 380, damping: 39 } as const;
 
 function CardBody({ job }: { job: Job }) {
   return (
-    <span className="block min-w-0 wrap-anywhere">
-      <span className="block text-pretty font-medium text-sm leading-snug">
-        {job.title}
-      </span>
-      <span className="mt-2 block text-xs text-muted-foreground">
-        {job.companyName}
-      </span>
-      {job.location && (
-        <span className="mt-1 block text-xs text-muted-foreground">
-          {job.location}
+    <span className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5">
+      <Monogram
+        name={job.companyName}
+        className="mt-0.5 size-7 rounded-lg text-xs"
+      />
+      <span className="min-w-0 wrap-anywhere">
+        <span className="block text-pretty text-sm font-medium leading-snug">
+          {job.title}
         </span>
-      )}
+        <span className="mt-1 block text-xs text-muted-foreground">
+          {job.companyName}
+        </span>
+        {job.location && (
+          <span className="mt-1 block text-xs text-muted-foreground">
+            {job.location}
+          </span>
+        )}
+      </span>
     </span>
   );
 }
@@ -48,11 +64,13 @@ interface DragState {
 export interface JobsViewProps {
   jobs: Job[];
   columns: string[];
+  feedback: JobFeedback | null;
   onOpen: (id: string) => void;
 }
 
 export function KanbanBoard({
   columns,
+  feedback,
   jobs,
   onOpen,
   onMove,
@@ -85,6 +103,8 @@ export function KanbanBoard({
   const justDragged = useRef(false);
   const ox = useMotionValue(0);
   const oy = useMotionValue(0);
+  const overlayX = useTransform(ox, (v) => v + "px");
+  const overlayY = useTransform(oy, (v) => v + "px");
 
   const cancelDrag = () => {
     pending.current = null;
@@ -294,6 +314,7 @@ export function KanbanBoard({
           ref={scrollerRef}
         >
           {columns.map((col) => {
+            const { icon: Icon, tone, description } = stageAppearance(col);
             const colTasks = jobs.filter(
               (job) => (drag?.id === job.id ? drag.over : job.status) === col,
             );
@@ -303,20 +324,30 @@ export function KanbanBoard({
                 aria-label={stageName(col)}
                 data-stage={col}
                 className={cn(
-                  "flex h-full w-[min(280px,82vw)] shrink-0 snap-start flex-col rounded-xl border bg-muted/60 transition-colors duration-150 lg:w-[max(16rem,calc((100%-1.5rem)/4))]",
-                  isOver && "border-foreground/16 bg-accent",
+                  "flex h-full w-[min(280px,82vw)] shrink-0 snap-start flex-col rounded-2xl bg-muted/50 dark:bg-muted/30 transition-colors duration-150 lg:w-[max(16rem,calc((100%-1.5rem)/4))]",
+                  isOver &&
+                    (col === "offer"
+                      ? "bg-success/10 dark:bg-success/10"
+                      : "bg-accent dark:bg-accent/70"),
                 )}
                 key={col}
                 ref={(el) => {
                   columnRefs.current[col] = el;
                 }}
               >
-                <header className="flex items-center gap-2 ps-3 pe-2 pt-2.5 pb-2">
-                  <span className={"size-2 rounded-full bg-primary/65"} />
-                  <h2 className="font-medium text-sm">{stageName(col)}</h2>
-                  <span className="rounded-full bg-background px-1.5 font-medium text-muted-foreground text-xs tabular-nums">
-                    {colTasks.length}
-                  </span>
+                <header className="flex items-start gap-2.5 px-3 pt-3 pb-2.5">
+                  <Icon
+                    aria-hidden
+                    className={cn("mt-0.5 size-4 shrink-0", tone)}
+                  />
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <h2 className="flex items-baseline gap-2 text-sm font-medium">
+                      {stageName(col)} <StageCount count={colTasks.length} />
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      {description}
+                    </p>
+                  </div>
                 </header>
                 <motion.div
                   className="relative min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] px-1.5 pb-1.5"
@@ -329,13 +360,17 @@ export function KanbanBoard({
                     {colTasks.map((task) =>
                       task.id === drag?.id ? (
                         <motion.div
-                          className="rounded-md border-2 border-foreground/16 border-dashed bg-background/50"
+                          className="h-(--placeholder-h) rounded-xl border-2 border-foreground/16 border-dashed bg-background/50"
                           data-placeholder=""
                           data-task-id={task.id}
                           key={task.id}
                           layout="position"
                           layoutId={task.id}
-                          style={{ height: drag.height }}
+                          style={
+                            {
+                              "--placeholder-h": drag.height + "px",
+                            } as MotionStyle
+                          }
                           transition={reduce ? { duration: 0 } : spring}
                         />
                       ) : (
@@ -352,7 +387,7 @@ export function KanbanBoard({
                           <button
                             aria-describedby={`${groupId}-dnd-help`}
                             className={cn(
-                              "block w-full cursor-pointer rounded-md border bg-card text-start shadow-xs/5 outline-none transition-[border-color,box-shadow,transform] duration-150 ease-out hover:border-foreground/16 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] motion-reduce:active:scale-100",
+                              "relative block w-full cursor-grab rounded-xl border bg-card text-start shadow-xs/5 outline-none transition-[border-color,box-shadow,transform] duration-150 ease-out hover:border-foreground/16 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing active:scale-[0.97] motion-reduce:active:scale-100",
                               "p-3 ps-3.5",
                               keyboardMove?.id === task.id &&
                                 "border-foreground/24 ring-2 ring-ring/24",
@@ -372,6 +407,12 @@ export function KanbanBoard({
                             type="button"
                           >
                             <CardBody job={task} />
+                            {feedback?.id === task.id && (
+                              <JobActionEffect
+                                key={feedback.sequence}
+                                offer={feedback.offer}
+                              />
+                            )}
                           </button>
                           <span
                             aria-hidden
@@ -403,14 +444,20 @@ export function KanbanBoard({
                 ? { rotate: 0, scale: 1 }
                 : { rotate: 2.5, scale: 1.03 }
             }
-            className="pointer-events-none absolute top-0 left-0 z-40"
+            className="pointer-events-none absolute top-0 left-0 z-40 w-(--drag-w) [translate:var(--drag-x)_var(--drag-y)]"
             initial={{ rotate: 0, scale: 1 }}
-            style={{ x: ox, y: oy, width: drag.width }}
+            style={
+              {
+                "--drag-x": overlayX,
+                "--drag-y": overlayY,
+                "--drag-w": drag.width + "px",
+              } as MotionStyle
+            }
             transition={reduce ? { duration: 0 } : spring}
           >
             <div
               className={cn(
-                "rounded-md border border-foreground/16 bg-card shadow-lg/8 ring-4 ring-foreground/4",
+                "rounded-xl border border-foreground/16 bg-card shadow-lg/8 ring-4 ring-foreground/4",
                 "p-3 ps-3.5",
               )}
             >

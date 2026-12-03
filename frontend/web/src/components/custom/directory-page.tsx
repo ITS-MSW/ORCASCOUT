@@ -1,3 +1,4 @@
+import { LiquidSegments } from "../devl/liquid-segments";
 import { useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Field as FormField, FieldLabel } from "../ui/field";
@@ -101,20 +102,13 @@ function AddressBook() {
             />
           </FormField>
         </div>
-        <fieldset className="flex flex-wrap gap-1" aria-label="Entry type">
-          {Object.entries(counts).map(([label, count]) => (
-            <Button
-              variant={tab === label ? "default" : "outline"}
-              size="sm"
-              key={label}
-              type="button"
-              aria-pressed={tab === label}
-              onClick={() => setTab(label)}
-            >
-              {label} <span className="tabular-nums">{count}</span>
-            </Button>
-          ))}
-        </fieldset>
+        <LiquidSegments
+          aria-label="Entry type"
+          size="sm"
+          value={tab}
+          onValueChange={setTab}
+          options={Object.entries(counts).map(([label, count]) => ({ value: label, label, count }))}
+        />
       </div>
       {groups.every((g) => !g.rows.length) && (
         <section className="panel">

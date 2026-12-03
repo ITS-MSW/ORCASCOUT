@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useRef } from "react";
+import { lazy, Suspense, useEffect, useState, useRef } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { toast } from "sonner";
@@ -18,6 +18,8 @@ import {
 } from "../../data/jobs";
 import { useWorkspace } from "../../lib/workspace";
 import { Button } from "../ui/button";
+import type { JobFeedback } from "../devl/jobs-pipeline";
+import { LiquidSegments } from "../devl/liquid-segments";
 import { KanbanBoard } from "../devl/kanban-board";
 import { loadEditor, warmEditor as warm } from "./editor-loader";
 import { PageHeading } from "./page-heading";
@@ -50,9 +52,8 @@ function Board({ store }: { store: BoardStore }) {
   const { data: jobs } = useSuspenseQuery(jobsOptions(store));
   const client = useQueryClient();
   const [filter, setFilter] = useState("All stages");
-  const { selected } = jobsRoute.useSearch();
+  const { selected, create: adding } = jobsRoute.useSearch();
   const navigate = jobsRoute.useNavigate();
-  const [adding, setAdding] = useState(false);
   const selectedJob = selected
     ? jobs.find((job) => job.id === selected)
     : undefined;
@@ -70,8 +71,19 @@ function Board({ store }: { store: BoardStore }) {
       store.move(id, status),
     onSuccess: refresh,
   });
+  const [feedback, setFeedback] = useState<JobFeedback | null>(null);
+  const sequence = useRef(0);
+  function markChanged(id: string, offer = false) {
+    setFeedback({ id, offer, sequence: ++sequence.current });
+  }
+  useEffect(() => {
+    if (!feedback) return;
+    const timeout = window.setTimeout(() => setFeedback(null), 1600);
+    return () => window.clearTimeout(timeout);
+  }, [feedback]);
   const moveTo = async (id: string, status: string) => {
     await move.mutateAsync({ id, status });
+    markChanged(id, status === "offer");
     toast.success("Application moved to " + stageName(status) + ".");
   };
   const pendingMove = move.isPending ? move.variables : undefined;
@@ -95,8 +107,7 @@ function Board({ store }: { store: BoardStore }) {
   const addButton = useRef<HTMLButtonElement>(null);
   async function closeEditor() {
     const id = editor && editor !== "new" ? editor.id : null;
-    setAdding(false);
-    if (selected) await navigate({ search: {}, replace: true });
+    await navigate({ search: {}, replace: true });
     requestAnimationFrame(() => {
       // A deep link or deleted card may have no opener. Only supply a fallback
       // if focus is still unclaimed, especially when another dialog just opened.
@@ -135,7 +146,7 @@ function Board({ store }: { store: BoardStore }) {
         action={
           <Button
             ref={addButton}
-            onClick={() => setAdding(true)}
+            onClick={() => void navigate({ search: { create: true } })}
             onPointerEnter={warm}
             onFocus={warm}
             onPointerDown={warm}
@@ -154,46 +165,40 @@ function Board({ store }: { store: BoardStore }) {
         </div>
       )}
       <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
-        <fieldset className="flex gap-1">
-          <legend className="sr-only">Jobs view</legend>
-          {(["board", "list"] as const).map((mode) => {
-            const Icon = mode === "board" ? Columns3 : List;
-            return (
-              <Button
-                size="sm"
-                key={mode}
-                variant={view === mode ? "secondary" : "ghost"}
-                aria-pressed={view === mode}
-                onClick={() => setView(mode)}
-              >
-                <Icon aria-hidden />
-                {mode === "board" ? "Board" : "List"}
-              </Button>
-            );
-          })}
-        </fieldset>
-        <fieldset className="flex gap-1">
-          <legend className="sr-only">Filter stages</legend>
-          {["All stages", "Active", "Closed"].map((f) => (
-            <Button
-              size="sm"
-              variant={filter === f ? "secondary" : "ghost"}
-              key={f}
-              aria-pressed={filter === f}
-              onClick={() => setFilter(f)}
-            >
-              {f}
-            </Button>
-          ))}
-        </fieldset>
+        <LiquidSegments<View>
+          aria-label="Jobs view"
+          size="sm"
+          value={view}
+          onValueChange={setView}
+          options={[
+            { value: "board", label: "Board", icon: <Columns3 aria-hidden /> },
+            { value: "list", label: "List", icon: <List aria-hidden /> },
+          ]}
+        />
+        <LiquidSegments
+          aria-label="Filter stages"
+          size="sm"
+          value={filter}
+          onValueChange={setFilter}
+          options={["All stages", "Active", "Closed"].map((value) => ({
+            value,
+            label: value,
+          }))}
+        />
       </div>
 
       {view === "list" ? (
         <Suspense fallback={<output>Loading applications…</output>}>
-          <JobList jobs={jobs} columns={columns} onOpen={openJob} />
+          <JobList
+            feedback={feedback}
+            jobs={jobs}
+            columns={columns}
+            onOpen={openJob}
+          />
         </Suspense>
       ) : (
         <KanbanBoard
+          feedback={feedback}
           jobs={boardJobs}
           columns={columns}
           busy={move.isPending}
@@ -215,6 +220,7 @@ function Board({ store }: { store: BoardStore }) {
             update={async (id, draft) => {
               await store.update(id, draft);
               await refresh();
+              markChanged(id);
               toast.success("Application updated.");
             }}
             remove={async (id) => {

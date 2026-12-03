@@ -1,20 +1,32 @@
-import { Link } from "@tanstack/react-router";
-import { cn } from "@/lib/utils";
+import { useLocation, useNavigate } from "@tanstack/react-router";
+import { LiquidSegments } from "../devl/liquid-segments";
+
+const pages = [
+  { value: "/profile" as const, href: "/profile", label: "Profile" },
+  { value: "/appearance" as const, href: "/appearance", label: "Appearance" },
+];
 
 export function SettingsNavigation() {
-  const base =
-    "rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground";
-  const active = {
-    className: cn(base, "bg-secondary font-medium text-secondary-foreground"),
-  };
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const navigate = useNavigate();
   return (
-    <nav aria-label="Settings" className="my-3 flex gap-1">
-      <Link className={base} activeProps={active} to="/profile">
-        Profile
-      </Link>
-      <Link className={base} activeProps={active} to="/appearance">
-        Appearance
-      </Link>
+    <nav aria-label="Settings" className="my-3">
+      <LiquidSegments
+        aria-label="Settings page"
+        size="sm"
+        options={pages}
+        value={pathname === "/appearance" ? "/appearance" : "/profile"}
+        onValueChange={async (to) => {
+          if (to === pathname) return;
+          await navigate({ to });
+          // Each settings route mounts its own navigation.
+          document
+            .querySelector<HTMLElement>(
+              'nav[aria-label="Settings"] a[aria-current="page"]',
+            )
+            ?.focus({ preventScroll: true });
+        }}
+      />
     </nav>
   );
 }

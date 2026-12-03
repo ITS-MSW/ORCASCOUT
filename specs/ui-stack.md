@@ -10,6 +10,8 @@ Sonner delivers action feedback. Zustand owns shared client UI state. TanStack Q
 | --- | --- |
 | [Kanban board](https://devl.dev/blocks/kanban-board) | Display seven job stages. Open the job details, persist stage moves, retain keyboard and pointer access, full-width cards and hidden scrollbars. |
 | [Issue tracker](https://devl.dev/screens/issue-tracker) | Provide an alternate Jobs list over the same applications. Preserve selection, filters, edit access and links from other pages. |
+| [Accounts CRM](https://devl.dev/r/accounts-crm.json) | Identify Jobs stages by icon, label and description. Roll the application count on a stage move and highlight the updated application. An offer gets a distinct success cue. Respect reduced motion. |
+| [Liquid Segments](https://devl.dev/r/liquid-segments.json) | Switch Jobs views, stage filters, directory entry types and settings pages by pointer or keyboard. Keep Jobs view persistence, directory counts, settings URLs and browser history. |
 | [Profile settings](https://devl.dev/screens/profile-settings) | Save the current role, skills, timezone and email signature. Retain account actions and the shared Save action. |
 | [Appearance settings](https://devl.dev/screens/appearance-settings) | Expose appearance preferences in the app. Wire theme choice to next-themes. Each additional setting shown must affect the workspace and survive reload. |
 | [Money](https://devl.dev/screens/money) | Adapt its analytics layout and chart interactions to Dashboard with application counts, dates, stage totals and rates. Keep the existing metric definitions. |

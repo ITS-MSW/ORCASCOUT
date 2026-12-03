@@ -1,3 +1,9 @@
+import {
+  JobActionEffect,
+  Monogram,
+  StageCount,
+  stageAppearance,
+} from "./jobs-pipeline";
 // Stage groups, collapsible headers and animated rows from https://devl.dev/r/issue-tracker.json.
 import { useId, useState, type KeyboardEvent } from "react";
 import {
@@ -30,7 +36,12 @@ function moveCursor(event: KeyboardEvent<HTMLButtonElement>) {
   event.preventDefault();
 }
 
-export function IssueTracker({ jobs, columns, onOpen }: JobsViewProps) {
+export function IssueTracker({
+  jobs,
+  columns,
+  onOpen,
+  feedback,
+}: JobsViewProps) {
   const [collapsed, setCollapsed] = useState(new Set<string>());
   const id = useId();
   return (
@@ -41,6 +52,7 @@ export function IssueTracker({ jobs, columns, onOpen }: JobsViewProps) {
       >
         <LayoutGroup id={id}>
           {columns.map((stage) => {
+            const { icon: Icon, tone, description } = stageAppearance(stage);
             const items = jobs.filter((job) => job.status === stage);
             const isCollapsed = collapsed.has(stage);
             return (
@@ -65,15 +77,13 @@ export function IssueTracker({ jobs, columns, onOpen }: JobsViewProps) {
                         isCollapsed && "-rotate-90",
                       )}
                     />
-                    <span
-                      aria-hidden
-                      className="size-2 rounded-full bg-primary/65"
-                    />
-                    <span className="font-medium text-[13px]">
+                    <Icon aria-hidden className={cn("size-4", tone)} />
+                    <span className="text-[13px] font-medium">
                       {stageName(stage)}
                     </span>
-                    <span className="text-muted-foreground text-xs tabular-nums">
-                      {items.length}
+                    <StageCount count={items.length} />
+                    <span className="hidden text-xs font-normal text-muted-foreground @lg:inline">
+                      {description}
                     </span>
                   </button>
                 </h2>
@@ -100,6 +110,16 @@ export function IssueTracker({ jobs, columns, onOpen }: JobsViewProps) {
                             onClick={() => onOpen(job.id)}
                             className="group/row relative flex min-h-10 w-full cursor-pointer items-center gap-2.5 border-b border-border/60 ps-3 pe-3 py-1.5 text-start outline-none hover:bg-accent/50 focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring @lg:ps-4"
                           >
+                            {feedback?.id === job.id && (
+                              <JobActionEffect
+                                key={feedback.sequence}
+                                offer={feedback.offer}
+                              />
+                            )}
+                            <Monogram
+                              name={job.companyName}
+                              className="size-6 rounded-md text-[10px]"
+                            />
                             <span className="grid min-w-0 flex-1 gap-x-3 @lg:grid-cols-2">
                               <span className="truncate text-sm font-medium">
                                 {job.title}
