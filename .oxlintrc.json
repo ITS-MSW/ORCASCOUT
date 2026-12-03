@@ -1,0 +1,66 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "react",
+    "jsx-a11y"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "jsx-a11y/alt-text": "error",
+    "jsx-a11y/anchor-has-content": "error"
+  },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/_generated/**",
+    "**/routeTree.gen.ts",
+    "**/.output/**",
+    "**/.tanstack/**",
+    "**/dist/**",
+    ".git/**",
+    "inspo/**"
+  ],
+  "overrides": [
+    {
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "message": "Import icons from a Keyline duotone or fill entry point.",
+                "name": "@keyline-icons/react"
+              },
+              {
+                "message": "Import icons from a Keyline duotone or fill entry point.",
+                "name": "@keyline-icons/react/two-tone"
+              },
+              {
+                "message": "Import icons from a Keyline duotone or fill entry point.",
+                "name": "@keyline-icons/react/sharp"
+              },
+              {
+                "message": "Import icons from a Keyline duotone or fill entry point.",
+                "name": "@keyline-icons/react/sharp/two-tone"
+              }
+            ],
+            "patterns": [
+              {
+                "message": "Use the public workspace exports from @orcascout/backend.",
+                "group": [
+                  "**/backend/convex/**"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "files": [
+        "frontend/web/src/**/*.{ts,tsx,js,jsx}"
+      ]
+    }
+  ]
+}
