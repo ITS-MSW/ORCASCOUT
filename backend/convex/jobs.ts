@@ -248,7 +248,7 @@ export const update = mutation({
     }
 
     const { id, ...updates } = args;
-    await ctx.db.patch(args.id, {
+    await ctx.db.patch(id, {
       ...updates,
       updatedAt: Date.now(),
     });
