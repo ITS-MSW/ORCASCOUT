@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "mirage": {
+      "commit": "ca111ef3b98cf2eec13c7af1e8116e54ed2573ac",
+      "computedHash": "ebde6c92b2fad759f61270f71101ee4ce6840e0e2e408cdb4e7392ba5794b979",
+      "skillPath": "mirage/SKILL.md",
+      "source": "ITS-MSW/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

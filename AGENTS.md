@@ -12,7 +12,7 @@
 - Keep each file responsible for one job. Give shared domain types, query definitions, navigation and design tokens one owner. Import existing definitions before introducing new ones.
 - Keep Convex functions and generated API types under backend/convex. Preserve the deployed data model and authentication contract. Keep server credentials out of the web workspace.
 - Build the client under frontend/web with TanStack. Use one QueryClient and share resource options with route loaders. Check direct links and keyboard navigation.
-- Use actual shadcn-style React Aria primitives and BoardUI source. Keep the reference checkout under the ignored inspo/ directory. Record the upstream path and revision for components brought into the app.
+- Install official shadcn React Aria primitives and use them unchanged. Use stock variants and sizes. Put page actions in the shared top bar. Use actual BoardUI source. Keep the reference checkout under the ignored inspo/ directory. Record the upstream path and revision for components brought into the app.
 - Place project components under components/custom, animations under components/animations and reusable UI primitives under components/ui.
 - Define the design system in a single global.css. Use its semantic tokens throughout components and Tailwind classes. Keep literal colors and component-level color overrides out of feature code.
 - Use the OrcaScout purple-and-black palette for shell and form controls. Keep a visible label and an example or prompt in each empty text field, text area and unselected picker.
