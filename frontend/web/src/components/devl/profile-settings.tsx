@@ -311,38 +311,40 @@ export function ProfileSettings({
         </Section>
         <Section title="Time zone">
           <div className="mt-3 rounded-xl border bg-card">
-            <div className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4">
-              <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="grid gap-3 px-4 py-3.5 @lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] @lg:items-center @lg:gap-4">
+              <div className="flex min-w-0 items-center gap-3">
                 <MiniClock
                   hours={time ? hours : null}
                   minutes={time ? minutes : null}
                 />
-                <span className="text-sm">
+                <span className="text-sm tabular-nums">
                   {time ? "Local time " + time : "Choose a valid time zone"}
                 </span>
                 <DirtyDot show={draft.timezone !== initial.timezone} />
               </div>
-              <Select
-                items={zones.map((value) => ({
-                  value,
-                  label: value.replaceAll("_", " "),
-                }))}
-                value={draft.timezone}
-                onValueChange={(value) => {
-                  if (value) set("timezone", value);
-                }}
-              >
-                <SelectTrigger aria-label="Timezone" size="sm">
-                  <SelectValue placeholder="Choose a timezone" />
-                </SelectTrigger>
-                <SelectPopup>
-                  {zones.map((value) => (
-                    <SelectItem key={value} value={value}>
-                      {value.replaceAll("_", " ")}
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
+              <div className="min-w-0">
+                <Select
+                  items={zones.map((value) => ({
+                    value,
+                    label: value.replaceAll("_", " "),
+                  }))}
+                  value={draft.timezone}
+                  onValueChange={(value) => {
+                    if (value) set("timezone", value);
+                  }}
+                >
+                  <SelectTrigger aria-label="Timezone" size="sm">
+                    <SelectValue placeholder="Choose a timezone" />
+                  </SelectTrigger>
+                  <SelectPopup>
+                    {zones.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {value.replaceAll("_", " ")}
+                      </SelectItem>
+                    ))}
+                  </SelectPopup>
+                </Select>
+              </div>
             </div>
           </div>
         </Section>

@@ -3,7 +3,11 @@ import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { buttonVariants } from "../ui/button";
 import { ThemeToggle } from "./theme-toggle";
 import { useTopBar } from "./page-heading";
-import { destinations } from "./navigation";
+import {
+  destinations,
+  profileDestination,
+  workspaceDestinations,
+} from "./navigation";
 import { useWorkspace } from "../../lib/workspace";
 import { WorkspaceLauncher } from "./workspace-launcher";
 export function Shell() {
@@ -33,27 +37,36 @@ export function Shell() {
         </Link>
         <div ref={setOutlet} className="topbar-actions" />
         <ThemeToggle />
+        <Link
+          to={profileDestination.to}
+          title={profileDestination.label}
+          aria-label={
+            accountName ? `Profile · ${accountName}` : profileDestination.label
+          }
+          aria-current={path === "/appearance" ? "location" : undefined}
+          activeProps={{ "aria-current": "page" }}
+          className={buttonVariants({
+            variant:
+              activePage === profileDestination.to ? "secondary" : "ghost",
+            size: "icon",
+          })}
+        >
+          <profileDestination.icon size={16} aria-hidden />
+        </Link>
       </header>
       <nav className="rail" aria-label="Workspace navigation">
         <WorkspaceLauncher key={store.scope} />
-        {destinations.map(({ to, label, icon: Icon }) => (
+        {workspaceDestinations.map(({ to, label, icon: Icon }) => (
           <Link
             key={to}
             to={to}
-            aria-label={
-              to === "/profile" && accountName
-                ? "Account: " + accountName
-                : label
-            }
+            aria-label={label}
             title={label}
             className={buttonVariants({
               variant: activePage === to ? "secondary" : "ghost",
               size: "icon",
             })}
             data-destination={to}
-            aria-current={
-              activePage === to && path !== to ? "location" : undefined
-            }
             activeProps={{ "aria-current": "page" }}
           >
             <Icon size={16} aria-hidden />
