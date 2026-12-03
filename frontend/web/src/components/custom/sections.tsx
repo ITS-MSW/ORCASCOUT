@@ -11,6 +11,9 @@ import { PageHeading } from "./page-heading";
 export function Dashboard() {
   const { store } = useWorkspace();
   const { data: jobs } = useSuspenseQuery(jobsOptions(store));
+  const recentJobs = [...jobs]
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, 5);
   const count = (status: string) =>
     jobs.filter((job) => job.status === status).length;
   const applied = count("applied"),
@@ -61,7 +64,7 @@ export function Dashboard() {
           <h2 className="mb-4 text-lg font-semibold">Recent applications</h2>
           {jobs.length ? (
             <ul className="grid gap-1">
-              {jobs.slice(0, 5).map((job) => (
+              {recentJobs.map((job) => (
                 <li key={job.id}>
                   <Link
                     to="/jobs"

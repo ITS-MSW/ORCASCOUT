@@ -18,4 +18,6 @@ Use the [Coss UI](https://coss.com/ui/docs) and [Devl](https://devl.dev/docs) re
 
 ## Acceptance
 
+Dashboard lists the five most recently created applications, newest first, even when the data source returns them out of order. Selecting one opens that application. Opening a dialog from the keyboard moves focus inside it before the application background becomes hidden from assistive technology. Closing the dialog returns focus to its opener when it still exists.
+
 Exercise every route, light/dark/system modes, keyboard shortcuts inside and outside fields, save/reload, dialog focus and success/error feedback. Move a card and reopen the same application from the list and dashboard. Check desktop and phone, full-width cards, hidden scrollbars and offscreen reachability. Retest directory, CV and template workflows with Coss controls. Record provenance, functional adaptations and verification limits. Run the repository checks and production build.
