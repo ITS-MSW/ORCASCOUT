@@ -1,6 +1,6 @@
 # Component sources
 
-The board adapts [BoardUI's project-board template](https://github.com/Imfa-Solutions/boardui/tree/065ad9a2d1dad61b15fbbb29f72f7c9d8ba7caf7/components/application/project-board). The reference repository marks this as a Pro template and contains no separate license file. Keep the original checkout private under `inspo/boardui`.
+The board adapts [BoardUI's project-board template](https://github.com/Imfa-Solutions/boardui/tree/065ad9a2d1dad61b15fbbb29f72f7c9d8ba7caf7/components/application/project-board). OrcaScout has separate permission to publish this Pro template adaptation in this repository. BoardUI retains ownership of the upstream source. See the [BoardUI license](https://www.boardui.com/license). The original checkout stays under the ignored `inspo/boardui` directory.
 
 - `project-board.tsx` supplies BoardColumn, SortableTicket, TicketPresence, TicketCard, collision detection, drag dimensions, sensors, auto-scroll and the portaled drop overlay. Cards use job titles, companies and locations. Dragging between stages previews the move and saves the job status on drop. Within-stage ordering follows the source records. The card editor also exposes a stage selector.
 - `project-board-empty-state.tsx` supplies the layered vector artwork, timing and reduced-motion behavior. Empty column labels distinguish the public preview from an actual empty board.
