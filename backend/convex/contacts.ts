@@ -1,5 +1,11 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+
+async function checkCompany(ctx: MutationCtx, companyId: Id<"companies">, userId: Id<"users">) {
+  const company = await ctx.db.get(companyId);
+  if (company?.userId !== userId) throw new Error("Company unavailable");
+}
 
 // Create a new contact
 export const create = mutation({
@@ -30,6 +36,7 @@ export const create = mutation({
       throw new Error("User not found");
     }
 
+    if (args.companyId) await checkCompany(ctx, args.companyId, user._id);
     const contactId = await ctx.db.insert("contacts", {
       userId: user._id,
       name: args.name,
@@ -84,11 +91,13 @@ export const getAll = query({
         const jobs = await ctx.db
           .query("jobs")
           .withIndex("by_contact", (q) => q.eq("contactId", contact._id))
+          .filter((q) => q.eq(q.field("userId"), user._id))
           .collect();
 
         return {
           ...contact,
-          company,
+          companyId: company?.userId === user._id ? company._id : undefined,
+          company: company?.userId === user._id ? company : null,
           jobCount: jobs.length,
         };
       })
@@ -140,11 +149,13 @@ export const get = query({
     const jobs = await ctx.db
       .query("jobs")
       .withIndex("by_contact", (q) => q.eq("contactId", contact._id))
+      .filter((q) => q.eq(q.field("userId"), user._id))
       .collect();
 
     return {
       ...contact,
-      company,
+      companyId: company?.userId === user._id ? company._id : undefined,
+      company: company?.userId === user._id ? company : null,
       jobs,
     };
   },
@@ -158,7 +169,7 @@ export const update = mutation({
     email: v.optional(v.string()),
     linkedIn: v.optional(v.string()),
     phone: v.optional(v.string()),
-    companyId: v.optional(v.id("companies")),
+    companyId: v.optional(v.union(v.id("companies"), v.null())),
     position: v.optional(v.string()),
     tags: v.optional(v.array(v.string())),
     notes: v.optional(v.string()),
@@ -185,8 +196,12 @@ export const update = mutation({
       throw new Error("Unauthorized");
     }
 
-    const { contactId, ...updates } = args;
-    await ctx.db.patch(contactId, updates);
+    const { contactId, companyId, ...updates } = args;
+    if (companyId) await checkCompany(ctx, companyId, user._id);
+    await ctx.db.patch(contactId, {
+      ...updates,
+      ...(companyId !== undefined && { companyId: companyId ?? undefined }),
+    });
   },
 });
 
@@ -250,6 +265,7 @@ export const remove = mutation({
     const jobs = await ctx.db
       .query("jobs")
       .withIndex("by_contact", (q) => q.eq("contactId", contact._id))
+      .filter((q) => q.eq(q.field("userId"), user._id))
       .collect();
 
     for (const job of jobs) {

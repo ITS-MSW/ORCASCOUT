@@ -71,6 +71,7 @@ export const getAll = query({
         const contacts = await ctx.db
           .query("contacts")
           .withIndex("by_company", (q) => q.eq("companyId", company._id))
+          .filter((q) => q.eq(q.field("userId"), user._id))
           .collect();
 
         const jobs = await ctx.db
@@ -78,6 +79,7 @@ export const getAll = query({
           .withIndex("by_emaildb_company", (q) =>
             q.eq("emailDbCompanyId", company._id)
           )
+          .filter((q) => q.eq(q.field("userId"), user._id))
           .collect();
 
         return {
@@ -122,6 +124,7 @@ export const get = query({
     const contacts = await ctx.db
       .query("contacts")
       .withIndex("by_company", (q) => q.eq("companyId", company._id))
+      .filter((q) => q.eq(q.field("userId"), user._id))
       .collect();
 
     // Get related jobs
@@ -130,6 +133,7 @@ export const get = query({
       .withIndex("by_emaildb_company", (q) =>
         q.eq("emailDbCompanyId", company._id)
       )
+      .filter((q) => q.eq(q.field("userId"), user._id))
       .collect();
 
     return {
@@ -206,6 +210,7 @@ export const remove = mutation({
     const contacts = await ctx.db
       .query("contacts")
       .withIndex("by_company", (q) => q.eq("companyId", company._id))
+      .filter((q) => q.eq(q.field("userId"), user._id))
       .collect();
 
     for (const contact of contacts) {
@@ -218,6 +223,7 @@ export const remove = mutation({
       .withIndex("by_emaildb_company", (q) =>
         q.eq("emailDbCompanyId", company._id)
       )
+      .filter((q) => q.eq(q.field("userId"), user._id))
       .collect();
 
     for (const job of jobs) {

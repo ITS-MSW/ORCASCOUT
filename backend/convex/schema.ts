@@ -82,7 +82,8 @@ export default defineSchema({
     text: v.optional(v.string()), // Full CV text or parsed JSON
     fileRef: v.optional(v.string()), // Convex storage ID or URL
     createdAt: v.number(),
-  }).index("by_user", ["userId"]),
+  }).index("by_user", ["userId"])
+    .index("by_fileRef_userId", ["fileRef", "userId"]),
 
   email_templates: defineTable({
     userId: v.id("users"),

@@ -1,0 +1,19 @@
+# Contact and company directory
+
+## Problem
+
+A job seeker following Email DB reaches a placeholder despite having contacts and companies in their account. They need to find a recruiter, record outreach and return to the associated application.
+
+## User stories
+
+- Search all entries or narrow the list to companies or contacts. Search contact names, employers, positions and email addresses.
+- Add and edit names, email addresses, LinkedIn links, tags and notes. A contact can also have a position, phone and optional employer. Companies accept multiple email addresses and links.
+- Open an entry, copy an email address, compose a message in the mail client, visit LinkedIn or log the last contact time.
+- Follow a company to its contacts, a contact to its company, and a related job to its selected application on the board.
+- Cancel a deletion or confirm it. Keep each related job and contact, removing only its link to the deleted record.
+
+## Acceptance
+
+On desktop and mobile, Add contact and Add company appear in the shared top bar. Navigating away removes both actions. Dialogs retain their own submit, cancel and record controls.
+
+In a local workspace, create a company, assign a contact, search both tabs, edit and log contact. Link a job, follow its directory link to the same job, then delete each disposable entry and verify its references are cleared. Two fictional accounts must see only their own records, counts and relationships. Reject a company assigned from another account. Release checks use disposable local data.

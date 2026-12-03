@@ -1,6 +1,12 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { Id } from "./_generated/dataModel";
+import type { Id } from "./_generated/dataModel";
+import type { QueryCtx } from "./_generated/server";
+
+function fileVersions(ctx: Pick<QueryCtx, "db">, storageId: Id<"_storage">) {
+  return ctx.db.query("cv_versions").withIndex("by_fileRef_userId",
+    (q) => q.eq("fileRef", storageId));
+}
 
 /**
  * Generate an upload URL for CV file upload
@@ -42,10 +48,24 @@ export const saveCV = mutation({
       throw new Error("User not found");
     }
 
-    // Create CV record
+    const versions = fileVersions(ctx, args.storageId);
+    const first = await versions.first();
+    if (first) {
+      const last = await fileVersions(ctx, args.storageId).order("desc").first();
+      if (first.userId !== user._id || last?.userId !== user._id) {
+        throw new Error("File unavailable");
+      }
+      return first._id;
+    }
+    const file = await ctx.db.system.get("_storage", args.storageId);
+    if (!file || file.size === 0 || file.size > 10 * 1024 * 1024 ||
+      !["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"].includes(file.contentType ?? "")) {
+      throw new Error("Choose a PDF or DOCX file up to 10 MiB.");
+    }
+    if (!args.name.trim()) throw new Error("Enter a version name.");
     const cvId = await ctx.db.insert("cv_versions", {
       userId: user._id,
-      name: args.name,
+      name: args.name.trim(),
       fileRef: args.storageId,
       createdAt: Date.now(),
     });
@@ -149,7 +169,8 @@ export const updateCVName = mutation({
       throw new Error("Unauthorized");
     }
 
-    await ctx.db.patch(args.cvId, { name: args.name });
+    if (!args.name.trim()) throw new Error("Enter a version name.");
+    await ctx.db.patch(args.cvId, { name: args.name.trim() });
   },
 });
 
@@ -182,8 +203,12 @@ export const deleteCV = mutation({
     }
 
     // Delete file from storage if it exists
-    if (cv.fileRef) {
-      await ctx.storage.delete(cv.fileRef as Id<"_storage">);
+    const storageId = cv.fileRef && ctx.db.system.normalizeId("_storage", cv.fileRef);
+    if (storageId) {
+      const versions = await fileVersions(ctx, storageId).take(2);
+      if (versions.length === 1 && await ctx.db.system.get("_storage", storageId)) {
+        await ctx.storage.delete(storageId);
+      }
     }
 
     // Delete CV record
@@ -195,8 +220,25 @@ export const deleteCV = mutation({
  * Get download URL for a CV file
  */
 export const getCVUrl = query({
-  args: { storageId: v.id("_storage") },
+  args: { storageId: v.optional(v.id("_storage")), cvId: v.optional(v.id("cv_versions")) },
+  returns: v.union(v.string(), v.null()),
   handler: async (ctx, args) => {
-    return await ctx.storage.getUrl(args.storageId);
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity || Boolean(args.cvId) === Boolean(args.storageId)) return null;
+    const user = await ctx.db.query("users")
+      .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier)).unique();
+    if (!user) return null;
+    let storageId = args.storageId;
+    if (args.cvId) {
+      const cv = await ctx.db.get(args.cvId);
+      if (cv?.userId !== user._id || !cv.fileRef) return null;
+      storageId = ctx.db.system.normalizeId("_storage", cv.fileRef) ?? undefined;
+    }
+    if (!storageId) return null;
+    // The first and last entries bracket every owner of this file in the compound index.
+    const first = await fileVersions(ctx, storageId).first();
+    if (first?.userId !== user._id) return null;
+    const last = await fileVersions(ctx, storageId).order("desc").first();
+    return last?.userId === user._id ? await ctx.storage.getUrl(storageId) : null;
   },
 });

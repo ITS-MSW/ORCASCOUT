@@ -1,3 +1,5 @@
+import type { MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 
@@ -319,6 +321,17 @@ export const remove = mutation({
   },
 });
 
+async function ownedJob(ctx: MutationCtx, jobId: Id<"jobs">) {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity) throw new Error("Unauthorized");
+  const user = await ctx.db.query("users")
+    .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+    .unique();
+  const job = await ctx.db.get("jobs", jobId);
+  if (!user || !job || job.userId !== user._id) throw new Error("Application unavailable");
+  return job;
+}
+
 /**
  * Link a contact to a job
  */
@@ -328,24 +341,12 @@ export const linkContact = mutation({
     contactId: v.id("contacts"),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Unauthorized");
+    const job = await ownedJob(ctx, args.jobId);
+    const target = await ctx.db.get("contacts", args.contactId);
+    if (!target || target.userId !== job.userId) throw new Error("Directory entry unavailable");
 
-    const job = await ctx.db.get(args.jobId);
-    if (!job) throw new Error("Job not found");
-
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_token", (q) =>
-        q.eq("tokenIdentifier", identity.tokenIdentifier)
-      )
-      .unique();
-
-    if (!user || job.userId !== user._id) {
-      throw new Error("Unauthorized");
-    }
-
-    await ctx.db.patch(args.jobId, {
+    await ctx.db.patch("jobs", args.jobId, {
+      emailDbCompanyId: undefined,
       contactId: args.contactId,
       updatedAt: Date.now(),
     });
@@ -360,22 +361,7 @@ export const unlinkContact = mutation({
     jobId: v.id("jobs"),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Unauthorized");
-
-    const job = await ctx.db.get(args.jobId);
-    if (!job) throw new Error("Job not found");
-
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_token", (q) =>
-        q.eq("tokenIdentifier", identity.tokenIdentifier)
-      )
-      .unique();
-
-    if (!user || job.userId !== user._id) {
-      throw new Error("Unauthorized");
-    }
+    await ownedJob(ctx, args.jobId);
 
     await ctx.db.patch(args.jobId, {
       contactId: undefined,
@@ -393,24 +379,12 @@ export const linkCompany = mutation({
     companyId: v.id("companies"),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Unauthorized");
+    const job = await ownedJob(ctx, args.jobId);
+    const target = await ctx.db.get("companies", args.companyId);
+    if (!target || target.userId !== job.userId) throw new Error("Directory entry unavailable");
 
-    const job = await ctx.db.get(args.jobId);
-    if (!job) throw new Error("Job not found");
-
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_token", (q) =>
-        q.eq("tokenIdentifier", identity.tokenIdentifier)
-      )
-      .unique();
-
-    if (!user || job.userId !== user._id) {
-      throw new Error("Unauthorized");
-    }
-
-    await ctx.db.patch(args.jobId, {
+    await ctx.db.patch("jobs", args.jobId, {
+      contactId: undefined,
       emailDbCompanyId: args.companyId,
       updatedAt: Date.now(),
     });
@@ -425,26 +399,21 @@ export const unlinkCompany = mutation({
     jobId: v.id("jobs"),
   },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Unauthorized");
-
-    const job = await ctx.db.get(args.jobId);
-    if (!job) throw new Error("Job not found");
-
-    const user = await ctx.db
-      .query("users")
-      .withIndex("by_token", (q) =>
-        q.eq("tokenIdentifier", identity.tokenIdentifier)
-      )
-      .unique();
-
-    if (!user || job.userId !== user._id) {
-      throw new Error("Unauthorized");
-    }
+    await ownedJob(ctx, args.jobId);
 
     await ctx.db.patch(args.jobId, {
       emailDbCompanyId: undefined,
       updatedAt: Date.now(),
     });
+  },
+});
+
+export const unlinkDirectoryEntry = mutation({
+  args: { jobId: v.id("jobs") },
+  returns: v.null(),
+  handler: async (ctx, { jobId }) => {
+    await ownedJob(ctx, jobId);
+    await ctx.db.patch("jobs", jobId, { contactId: undefined, emailDbCompanyId: undefined, updatedAt: Date.now() });
+    return null;
   },
 });
