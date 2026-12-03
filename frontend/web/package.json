@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --host",
     "build": "vite build",
     "build:react-dom": "vite build --mode react-dom",
     "typecheck": "tsc --noEmit"

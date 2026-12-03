@@ -11,6 +11,8 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
+Open the Network URL printed by Vite to use the app from another computer on the same network.
+
 To connect an existing development account, copy frontend/web/.env.example to frontend/web/.env.local and supply the public Convex URL and Clerk publishable key for the same environment. In a v1 checkout these were NEXT_PUBLIC_CONVEX_URL and NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY. The new names are VITE_CONVEX_URL and VITE_CLERK_PUBLISHABLE_KEY. Vite exposes VITE_ variables to the browser. Keep every server credential out of that namespace.
 
 The web app can use the existing Convex deployment directly. For backend development, copy backend/.env.example to backend/.env.local, configure your development deployment, then run the following from backend/:
@@ -20,16 +22,6 @@ bunx convex dev
 ```
 
 This command syncs backend code to the selected development deployment. Keep the existing Clerk issuer and Convex JWT template paired when testing real sign-in.
-
-## Test on the same network
-
-From the repository root:
-
-```sh
-bun run --cwd frontend/web dev --host 0.0.0.0 --port 5173 --strictPort
-```
-
-Open the Network URL printed by Vite on the other computer. On a plain HTTP LAN address choose **Try local board**. Applications added there stay in that browser. For the Clerk account flow, open the app on localhost or a trusted HTTPS origin. Both computers need access to the same local network. Vite serves development source, so run this on a trusted LAN.
 
 ## Verify
 

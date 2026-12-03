@@ -15,6 +15,8 @@
 - Use actual shadcn-style React Aria primitives and BoardUI source. Keep the reference checkout under the ignored inspo/ directory. Record the upstream path and revision for components brought into the app.
 - Place project components under components/custom, animations under components/animations and reusable UI primitives under components/ui.
 - Define the design system in a single global.css. Use its semantic tokens throughout components and Tailwind classes. Keep literal colors and component-level color overrides out of feature code.
+- Use the OrcaScout purple-and-black palette for shell and form controls. Keep a visible label and an example or prompt in each empty text field, text area and unselected picker.
+- Keep setup instructions, demo labels, roadmap messages and explanatory filler out of the product. Network access is a dev-server flag. Present only controls, data and feedback relevant to the user's task.
 - Use only the duotone and fill weights of Keyline Icons. Preserve focus visibility, reduced motion, stable layout and usable narrow-screen navigation.
 - Check Emil’s fix-layout-shift and emil-design-eng guidance and Jakub’s make-interfaces-feel-better guidance when changing the interface.
 
