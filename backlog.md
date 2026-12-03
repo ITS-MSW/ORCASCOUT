@@ -1,6 +1,6 @@
 # OrcaScout v2 backlog
 
-**Start with the [foundation spec](specs/foundation.md).** Rebuild the manual application tracker in the milestones below. A source-implemented flow has a route or control connected to code at the pinned revision. That classification does not establish a successful production run.
+The [UI stack spec](specs/ui-stack.md) defines the current components and screen mappings. The [foundation spec](specs/foundation.md) records the original foundation. Rebuild the manual application tracker in the milestones below. A source-implemented flow has a route or control connected to code at the pinned revision. That classification does not establish a successful production run.
 
 ## What exists
 

@@ -12,12 +12,12 @@
 - Keep each file responsible for one job. Give shared domain types, query definitions, navigation and design tokens one owner. Import existing definitions before introducing new ones.
 - Keep Convex functions and generated API types under backend/convex. Preserve the deployed data model and authentication contract. Keep server credentials out of the web workspace.
 - Build the client under frontend/web with TanStack. Use one QueryClient and share resource options with route loaders. Check direct links and keyboard navigation.
-- Install official shadcn React Aria primitives and use them unchanged. Use stock variants and sizes. Put page actions in the shared top bar. Use actual BoardUI source. Keep the reference checkout under the ignored inspo/ directory. Record the upstream path and revision for components brought into the app.
+- Follow `specs/ui-stack.md`. Install official Coss UI primitives and Devl advanced components from source. Use stock variants and sizes. Keep page actions in the shared top bar. Record upstream sources and functional adaptations.
 - Place project components under components/custom, animations under components/animations and reusable UI primitives under components/ui.
 - Define the design system in a single global.css. Use its semantic tokens throughout components and Tailwind classes. Keep literal colors and component-level color overrides out of feature code.
 - Use the OrcaScout purple-and-black palette for shell and form controls. Keep a visible label and an example or prompt in each empty text field, text area and unselected picker.
 - Keep setup instructions, demo labels, roadmap messages and explanatory filler out of the product. Network access is a dev-server flag. Present only controls, data and feedback relevant to the user's task.
-- Use only the duotone and fill weights of Keyline Icons. Preserve focus visibility, reduced motion, stable layout and usable narrow-screen navigation.
+- Use duotone and fill Keyline icons for custom components. Keep the original icons in installed Coss UI and Devl components. Preserve focus visibility, reduced motion, stable layout and usable narrow-screen navigation.
 - Check Emil’s fix-layout-shift and emil-design-eng guidance and Jakub’s make-interfaces-feel-better guidance when changing the interface.
 
 ## Framework guidance
