@@ -1,4 +1,10 @@
-import { useState, type FormEvent } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { Label, TextField } from "react-aria-components";
 import { Dialog, DialogTitle, DialogDescription } from "../ui/dialog";
 import { Textarea } from "../ui/textarea";
@@ -9,27 +15,32 @@ import { Button } from "../ui/button";
 import { stages, stageName, type Job, type NewJob } from "../../data/jobs";
 import { JobConnection } from "./job-connection";
 
-const fields = [
-  {
-    name: "title",
-    label: "Role",
-    placeholder: "Product designer",
-    required: true,
-  },
-  {
-    name: "companyName",
-    label: "Company",
-    placeholder: "Acme Studio",
-    required: true,
-  },
-  { name: "location", label: "Location", placeholder: "Casablanca, Morocco" },
-  { name: "salary", label: "Salary", placeholder: "MAD 20,000 per month" },
-  {
-    name: "url",
-    label: "Job listing URL",
-    placeholder: "https://company.com/careers/designer",
-  },
-] as const;
+const textFields = {
+  title: ["Role", "Product designer"],
+  companyName: ["Company", "Acme Studio"],
+  location: ["Location", "Casablanca, Morocco"],
+  salary: ["Salary", "MAD 20,000 per month"],
+  url: ["Job listing URL", "https://acme.com/jobs/design"],
+} as const;
+
+function JobField({ name, job }: { name: keyof typeof textFields; job?: Job }) {
+  const [label, placeholder] = textFields[name];
+  return (
+    <TextField
+      className="grid min-w-0 gap-1.5"
+      name={name}
+      defaultValue={job?.[name] ?? ""}
+      isRequired={name === "title" || name === "companyName"}
+    >
+      <Label>{label}</Label>
+      <Input
+        placeholder={placeholder}
+        inputMode={name === "url" ? "url" : "text"}
+      />
+    </TextField>
+  );
+}
+const addedDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 const arrangements: Record<string, string> = {
   remote: "Remote",
   hybrid: "Hybrid",
@@ -113,37 +124,229 @@ export default function JobEditor({
     setError("");
     setView(next);
   }
+  const formId = useId();
+  const content = useRef<HTMLDivElement>(null);
+  const editAction = useRef<HTMLButtonElement>(null);
+  const deleteAction = useRef<HTMLButtonElement>(null);
+  const safeAction = useRef<HTMLButtonElement>(null);
+  const previousView = useRef(view);
+  useLayoutEffect(() => {
+    const from = previousView.current;
+    if (view === from) return;
+    previousView.current = view;
+    content.current?.scrollTo(0, 0);
+    const target =
+      view === "edit"
+        ? content.current?.querySelector<HTMLInputElement>(
+            'input[name="title"]',
+          )
+        : view === "delete"
+          ? safeAction.current
+          : from === "delete"
+            ? deleteAction.current
+            : editAction.current;
+    target?.focus({ preventScroll: true });
+  }, [view]);
+
+  const dirtyStage = job && stage !== job.status;
+  const facts = job
+    ? [
+        ["Location", job.location],
+        [
+          "Work arrangement",
+          arrangements[job.remoteType ?? ""] ?? job.remoteType,
+        ],
+        ["Salary", job.salary],
+        ["Date added", addedDate.format(job.createdAt)],
+      ]
+    : [];
   return (
     <Dialog
       isOpen
       isDismissable={!busy}
+      showCloseButton={false}
+      className={view === "delete" ? undefined : "sm:max-w-xl"}
       onOpenChange={(open) => {
         if (!open && !busy) close();
       }}
-      showCloseButton={false}
     >
-      <div className="grid max-h-[calc(100dvh-4rem)] gap-4 overflow-y-auto px-1 py-1">
-        <DialogTitle>
-          {view === "delete"
-            ? "Delete application?"
-            : view === "edit"
-              ? job
-                ? "Edit application"
-                : "Add a job"
-              : job?.title}
-        </DialogTitle>
-        {error && (
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
-        )}
-        {view === "delete" && job ? (
-          <>
+      <div className="@container grid max-h-[calc(100dvh-4rem)] min-w-0 grid-rows-[minmax(0,1fr)_auto]">
+        <div
+          ref={content}
+          className="grid min-w-0 content-start gap-6 overflow-y-auto overscroll-contain p-1 @md:p-2"
+        >
+          <header className="grid items-start gap-3 @sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="min-w-0 space-y-1.5 wrap-anywhere">
+              <DialogTitle>
+                <span className="block text-xl leading-tight font-semibold tracking-tight @sm:text-2xl">
+                  {view === "delete"
+                    ? "Delete application?"
+                    : view === "edit"
+                      ? job
+                        ? "Edit application"
+                        : "Add a job"
+                      : job?.title}
+                </span>
+              </DialogTitle>
+              {job && view === "details" && (
+                <DialogDescription>{job.companyName}</DialogDescription>
+              )}
+            </div>
+            {job && view === "details" && (
+              <PickerField
+                layout="field"
+                label="Stage"
+                placeholder="Choose a stage"
+                value={stage}
+                isDisabled={busy}
+                onChange={(value) => {
+                  if (typeof value === "string") setStage(value);
+                }}
+              >
+                {[...new Set([...stages, job.status])].map((s) => (
+                  <SelectItem key={s} id={s}>
+                    {stageName(s)}
+                  </SelectItem>
+                ))}
+              </PickerField>
+            )}
+          </header>
+          {view === "delete" && job ? (
             <DialogDescription>
-              {job.title} at {job.companyName} will be removed from your board.
+              <span className="wrap-anywhere">
+                {job.title} at {job.companyName} will be removed from your
+                board.
+              </span>
             </DialogDescription>
-            <div className="flex justify-end gap-2">
+          ) : view === "details" && job ? (
+            <>
+              <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-x-5 gap-y-4">
+                {facts.map(
+                  ([name, value]) =>
+                    value && (
+                      <div
+                        key={name}
+                        className="grid min-w-0 content-start gap-1"
+                      >
+                        <dt className="text-xs text-muted-foreground">
+                          {name}
+                        </dt>
+                        <dd className="font-medium whitespace-pre-wrap wrap-anywhere">
+                          {value}
+                        </dd>
+                      </div>
+                    ),
+                )}
+              </dl>
+              {listing && (
+                <a
+                  href={listing}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-link justify-self-start"
+                >
+                  Open original listing
+                </a>
+              )}
+              {job.notes && (
+                <section className="grid gap-1.5">
+                  <h3 className="text-sm font-medium">Notes</h3>
+                  <p className="whitespace-pre-wrap wrap-anywhere">
+                    {job.notes}
+                  </p>
+                </section>
+              )}
+              <JobConnection job={job} />
+            </>
+          ) : (
+            <form id={formId} onSubmit={submit} className="grid gap-5">
+              <div className="grid items-end gap-4 @sm:grid-cols-2">
+                <JobField name="title" job={job} />
+                <JobField name="companyName" job={job} />
+              </div>
+              <div className="grid items-end gap-4 @sm:grid-cols-2">
+                <JobField name="location" job={job} />
+                <PickerField
+                  layout="field"
+                  label="Work arrangement"
+                  placeholder="Choose a work arrangement"
+                  name="remoteType"
+                  defaultValue={job?.remoteType || null}
+                >
+                  <SelectItem id="">Not specified</SelectItem>
+                  {job?.remoteType &&
+                    !Object.hasOwn(arrangements, job.remoteType) && (
+                      <SelectItem id={job.remoteType}>
+                        {job.remoteType}
+                      </SelectItem>
+                    )}
+                  {Object.entries(arrangements).map(([value, label]) => (
+                    <SelectItem key={value} id={value}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </PickerField>
+                <JobField name="salary" job={job} />
+              </div>
+              <JobField name="url" job={job} />
+              <TextField
+                className="grid min-w-0 gap-1.5"
+                name="notes"
+                defaultValue={job?.notes ?? ""}
+              >
+                <Label>Notes</Label>
+                <Textarea
+                  rows={3}
+                  placeholder="Follow up with the hiring manager on Friday"
+                />
+              </TextField>
+            </form>
+          )}
+        </div>
+        <footer className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-border px-1 pt-4 @md:px-2">
+          {error && (
+            <p role="alert" className="basis-full text-destructive">
+              {error}
+            </p>
+          )}
+          {view === "details" && job ? (
+            <>
+              <div className="me-auto">
+                <Button
+                  ref={deleteAction}
+                  variant="ghost"
+                  isDisabled={busy}
+                  onPress={() => show("delete")}
+                >
+                  Delete
+                </Button>
+              </div>
+              <Button variant="outline" isDisabled={busy} onPress={close}>
+                Close
+              </Button>
+              {dirtyStage ? (
+                <Button
+                  ref={editAction}
+                  isDisabled={busy}
+                  onPress={() =>
+                    void run(async () => {
+                      await move(job.id, stage);
+                      close();
+                    })
+                  }
+                >
+                  {busy ? "Saving…" : "Save stage"}
+                </Button>
+              ) : (
+                <Button ref={editAction} onPress={() => show("edit")}>
+                  Edit application
+                </Button>
+              )}
+            </>
+          ) : view === "delete" && job ? (
+            <>
               <Button
+                ref={safeAction}
                 variant="outline"
                 isDisabled={busy}
                 onPress={() => show("details")}
@@ -162,115 +365,9 @@ export default function JobEditor({
               >
                 Delete application
               </Button>
-            </div>
-          </>
-        ) : view === "details" && job ? (
-          <>
-            <DialogDescription>{job.companyName}</DialogDescription>
-            <dl className="grid gap-3">
-              {(
-                [
-                  ["Location", job.location],
-                  [
-                    "Work arrangement",
-                    arrangements[job.remoteType ?? ""] ?? job.remoteType,
-                  ],
-                  ["Salary", job.salary],
-                  ["Notes", job.notes],
-                ] as const
-              ).map(
-                ([name, value]) =>
-                  value && (
-                    <div key={name}>
-                      <dt className="text-xs text-muted-foreground">{name}</dt>
-                      <dd className="whitespace-pre-wrap wrap-anywhere">
-                        {value}
-                      </dd>
-                    </div>
-                  ),
-              )}
-            </dl>
-            {listing && (
-              <a
-                href={listing}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-link"
-              >
-                Open original listing
-              </a>
-            )}
-            <div className="editor">
-              <PickerField label="Stage" placeholder="Choose a stage" value={stage}
-                isDisabled={busy} onChange={(value) => { if (typeof value === "string") setStage(value); }}>
-                {[...new Set([...stages, job.status])].map((s) => (
-                  <SelectItem key={s} id={s}>{stageName(s)}</SelectItem>
-                ))}
-              </PickerField>
-            </div>
-            {stage !== job.status && (
-              <Button
-                isDisabled={busy}
-                onPress={() =>
-                  void run(async () => {
-                    await move(job.id, stage);
-                    close();
-                  })
-                }
-              >
-                Save stage
-              </Button>
-            )}
-            <JobConnection job={job} />
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="destructive" onPress={() => show("delete")}>
-                Delete
-              </Button>
-              <Button variant="outline" className="ms-auto" onPress={close}>
-                Close
-              </Button>
-              <Button onPress={() => show("edit")}>Edit application</Button>
-            </div>
-          </>
-        ) : (
-          <form className="editor" onSubmit={submit}>
-            {fields.map((field) => (
-              <TextField
-                className="grid gap-1"
-                key={field.name}
-                name={field.name}
-                defaultValue={job?.[field.name] ?? ""}
-                isRequired={"required" in field}
-              >
-                <Label>{field.label}</Label>
-                <Input
-                  placeholder={field.placeholder}
-                  inputMode={field.name === "url" ? "url" : "text"}
-                />
-              </TextField>
-            ))}
-            <PickerField label="Work arrangement" placeholder="Choose a work arrangement"
-              name="remoteType" defaultValue={job?.remoteType || null}>
-              <SelectItem id="">Not specified</SelectItem>
-              {job?.remoteType && !Object.hasOwn(arrangements, job.remoteType) && (
-                <SelectItem id={job.remoteType}>{job.remoteType}</SelectItem>
-              )}
-              {Object.entries(arrangements).map(([value, label]) => (
-                <SelectItem key={value} id={value}>{label}</SelectItem>
-              ))}
-            </PickerField>
-            <TextField
-              className="grid gap-1"
-              name="notes"
-              defaultValue={job?.notes ?? ""}
-            >
-              <Label>Notes</Label>
-              <Textarea
-                rows={3}
-                placeholder="Follow up with the hiring manager on Friday"
-              />
-            </TextField>
-            <div className="flex justify-end gap-2">
+            </>
+          ) : (
+            <>
               <Button
                 variant="outline"
                 isDisabled={busy}
@@ -278,12 +375,12 @@ export default function JobEditor({
               >
                 Cancel
               </Button>
-              <Button type="submit" isDisabled={busy}>
+              <Button form={formId} type="submit" isDisabled={busy}>
                 {busy ? "Saving…" : job ? "Save changes" : "Add job"}
               </Button>
-            </div>
-          </form>
-        )}
+            </>
+          )}
+        </footer>
       </div>
     </Dialog>
   );

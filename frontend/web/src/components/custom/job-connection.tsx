@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { directoryOptions } from "../../data/directory";
 import { jobsOptions, type DirectoryLink, type Job } from "../../data/jobs";
 import { useWorkspace } from "../../lib/workspace";
 import { SelectGroup, SelectItem, SelectLabel } from "../ui/select";
 import { PickerField } from "./picker-field";
+import { Copy, Mail, User } from "@keyline-icons/react/duotone";
 import { Button } from "../ui/button";
 import { DirectoryEditor } from "./directory-editor";
 
@@ -13,6 +14,8 @@ export function JobConnection({ job }: { job: Job }) {
   const cache = useQueryClient();
   const directory = useQuery(directoryOptions(store));
   const [creating, setCreating] = useState<DirectoryLink["kind"] | null>(null);
+  const panelId = useId();
+  const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const entries = [
@@ -42,85 +45,150 @@ export function JobConnection({ job }: { job: Job }) {
       setBusy(false);
     }
   }
+  const missingLink =
+    (job.contactId && !linked.some((entry) => entry.kind === "contact")) ||
+    (job.emailDbCompanyId && !linked.some((entry) => entry.kind === "company"));
+  async function copy(email: string) {
+    try {
+      await navigator.clipboard.writeText(email);
+      setMessage("Email copied.");
+    } catch {
+      setMessage("Could not copy the email. Select it to copy.");
+    }
+  }
   return (
-    <section className="editor">
-      <PickerField label="Email DB connection" placeholder="Choose a contact or company"
-        value={current ? key(current) : hasLink ? "unavailable" : null}
-        isDisabled={!directory.data || busy}
-        onChange={(value) => {
-          if (value === "") { void choose(null); return; }
-          const target = entries.find((entry) => key(entry) === value);
-          if (target) void choose(target);
-        }}>
-          <SelectItem id="">No connection</SelectItem>
-          {hasLink && !current && (
-            <SelectItem id="unavailable" isDisabled>
-              {directory.isPending
-                ? "Loading connection…"
-                : "Unavailable entry"}
-            </SelectItem>
-          )}
-          {(["contact", "company"] as const).map((kind) => (
-            <SelectGroup key={kind}>
-              <SelectLabel>{kind === "contact" ? "Contacts" : "Companies"}</SelectLabel>
-              {entries
-                .filter((e) => e.kind === kind)
-                .map((entry) => (
-                  <SelectItem key={key(entry)} id={key(entry)}>
-                    {entry.name}
-                  </SelectItem>
-                ))}
-            </SelectGroup>
-          ))}
-      </PickerField>
-      {directory.isError && (
-        <Button variant="outline" onPress={() => void directory.refetch()}>
-          Retry loading connections
+    <section className="grid min-w-0 gap-3 rounded-lg bg-muted/50 p-3 @sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">Email DB connection</h3>
+        <Button
+          size="sm"
+          variant="outline"
+          aria-expanded={expanded}
+          aria-controls={panelId}
+          isDisabled={busy}
+          onPress={() => setExpanded(!expanded)}
+        >
+          {expanded ? "Done" : hasLink ? "Manage" : "Link entry"}
         </Button>
-      )}
-      {linked.map(
-        (entry) =>
-          entry.kind === "contact" &&
-          entry.email && (
-            <div key={entry.id} className="flex flex-wrap items-center gap-2">
-              <span className="wrap-anywhere">{entry.email}</span>
-              <Button
-                variant="outline"
-                size="sm"
-                onPress={async () => {
-                  try {
-                    await navigator.clipboard.writeText(entry.email!);
-                    setMessage("Email copied.");
-                  } catch {
-                    setMessage("Could not copy the email. Select it to copy.");
-                  }
-                }}
-              >
-                Copy email
-              </Button>
+      </div>
+      {linked.map((entry) => {
+        const Icon = entry.kind === "contact" ? User : Mail;
+        const emails =
+          entry.kind === "contact"
+            ? entry.email
+              ? [entry.email]
+              : []
+            : entry.emails;
+        return (
+          <div key={key(entry)} className="flex min-w-0 items-start gap-3">
+            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-secondary-foreground">
+              <Icon size={16} aria-hidden />
+            </span>
+            <div className="grid min-w-0 flex-1 gap-0.5">
+              <p className="font-medium wrap-anywhere">{entry.name}</p>
+              {emails.map((email) => (
+                <div key={email} className="flex min-w-0 items-center gap-2">
+                  <span className="min-w-0 text-sm text-muted-foreground wrap-anywhere">
+                    {email}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={`Copy email ${email}`}
+                    onPress={() => void copy(email)}
+                  >
+                    <Copy aria-hidden />
+                  </Button>
+                </div>
+              ))}
             </div>
-          ),
+          </div>
+        );
+      })}
+      {(!hasLink || missingLink) && (
+        <p className="text-sm text-muted-foreground">
+          {!hasLink
+            ? "No linked contact or company."
+            : directory.isPending
+              ? "Loading connection…"
+              : directory.isError
+                ? "Could not load the connection."
+                : "Linked entry unavailable."}
+        </p>
       )}
-      {directory.data && (
-        <div className="flex flex-wrap gap-2">
+      {directory.isError && (
+        <div>
           <Button
-            size="sm"
             variant="outline"
-            isDisabled={busy}
-            onPress={() => setCreating("contact")}
-          >
-            New contact
-          </Button>
-          <Button
             size="sm"
-            variant="outline"
-            isDisabled={busy}
-            onPress={() => setCreating("company")}
+            onPress={() => void directory.refetch()}
           >
-            New company
+            Retry loading connections
           </Button>
         </div>
       )}
+      <div id={panelId} hidden={!expanded}>
+        {expanded && (
+          <div className="grid min-w-0 gap-3">
+            <PickerField
+              layout="field"
+              label="Contact or company"
+              placeholder="Choose a contact or company"
+              value={current ? key(current) : hasLink ? "unavailable" : null}
+              isDisabled={!directory.data || busy}
+              onChange={(value) => {
+                if (value === "") {
+                  void choose(null);
+                  return;
+                }
+                const target = entries.find((entry) => key(entry) === value);
+                if (target) void choose(target);
+              }}
+            >
+              <SelectItem id="">No connection</SelectItem>
+              {hasLink && !current && (
+                <SelectItem id="unavailable" isDisabled>
+                  Unavailable entry
+                </SelectItem>
+              )}
+              {(["contact", "company"] as const).map((kind) => (
+                <SelectGroup key={kind}>
+                  <SelectLabel>
+                    {kind === "contact" ? "Contacts" : "Companies"}
+                  </SelectLabel>
+                  {entries
+                    .filter((e) => e.kind === kind)
+                    .map((entry) => (
+                      <SelectItem key={key(entry)} id={key(entry)}>
+                        {entry.name}
+                      </SelectItem>
+                    ))}
+                </SelectGroup>
+              ))}
+            </PickerField>
+            {directory.data && (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  isDisabled={busy}
+                  onPress={() => setCreating("contact")}
+                >
+                  New contact
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  isDisabled={busy}
+                  onPress={() => setCreating("company")}
+                >
+                  New company
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
       {message && <output>{message}</output>}
       {creating && (
         <DirectoryEditor
