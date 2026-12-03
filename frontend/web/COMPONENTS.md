@@ -12,6 +12,8 @@ The Jobs, Profile, Appearance and Dashboard screens use [Devl registry source](h
 
 The previous board used the [BoardUI project-board template](https://github.com/Imfa-Solutions/boardui/tree/065ad9a2d1dad61b15fbbb29f72f7c9d8ba7caf7/components/application/project-board) under separate publishing permission for OrcaScout. [BoardUI license](https://www.boardui.com/license).
 
+The global theme source is the [Coss package stylesheet](https://github.com/cosscom/ui/blob/main/packages/ui/src/styles/globals.css). Its [application preset](https://coss.com/ui/r/style.json) defines the stock light and dark palettes and base styles used by Devl. OrcaScout overrides only the `--accent` theme token with purple. The official [Coss agent skills](https://coss.com/ui/docs/skills), `coss` and `coss-particles`, are installed in the project's `.agents/skills` directory and pinned in `skills-lock.json`.
+
 OrcaScout installs [Coss UI](https://coss.com/ui/docs) from its official registry at `https://coss.com/ui/r/{name}.json`. Source imports resolve to `@/components/ui` and the shadcn class merger at `@/lib/utils`. The design check verifies those resolved sources. Stock Coss input-group forwards pointer focus from an addon to its input, and its spinner announces loading on an SVG. The two file-specific lint exceptions preserve those upstream behaviors.
 
 The directory, CV and template screens compose Coss fields, dialogs and buttons around the existing account operations. Base UI supplies keyboard selection and focus management. Sonner reports completed actions and failures. The next-themes provider retains the saved preference under `orcascout.theme`. Zustand holds the current top-bar outlet in memory; page actions unmount with their routes.

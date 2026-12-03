@@ -1,6 +1,6 @@
 # OrcaScout UI stack
 
-Coss UI supplies the Base UI primitives and form controls. Devl supplies advanced screens, blocks, charts, numerical transitions and interactions. Install the actual registry source and record its origin. Use stock variants, sizes and motion. Adapt data, actions and copy to the application's workflows. Preserve the purple-and-black identity, light mode, compact layout and shared top-bar actions.
+Coss UI supplies the Base UI primitives and form controls. Devl supplies advanced screens, blocks, charts, numerical transitions and interactions. Install the actual registry source and record its origin. Use stock variants, sizes and motion. Adapt data, actions and copy to the application's workflows. Use the official Coss light and dark theme. The only theme override is a purple `--accent` in each mode. Keep the stock accent foreground, primary, focus rings, surfaces, borders and radii. Keep the brand logo, compact layout and shared top-bar actions.
 
 Sonner delivers action feedback. Zustand owns shared client UI state. TanStack Query continues to own server data. Use shadcn's `cn` helper (clsx plus tailwind-merge) for conditional classes. next-themes owns light, dark and system mode. Preserve the saved theme and the D shortcut outside editable fields.
 
