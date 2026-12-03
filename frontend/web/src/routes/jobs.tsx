@@ -4,7 +4,7 @@ import { JobsBoard } from "../components/custom/jobs-board";
 export const Route = createFileRoute("/jobs")({
   loader: ({ context }) =>
     context.queryClient
-      .ensureQueryData(jobsOptions(context.store))
+      .fetchQuery(jobsOptions(context.store))
       .then(() => undefined),
   component: JobsBoard,
 });

@@ -4,7 +4,7 @@ import { jobsOptions } from "../data/jobs";
 export const Route = createFileRoute("/dashboard")({
   loader: ({ context }) =>
     context.queryClient
-      .ensureQueryData(jobsOptions(context.store))
+      .fetchQuery(jobsOptions(context.store))
       .then(() => undefined),
   component: Dashboard,
 });

@@ -97,12 +97,19 @@ function Board({ store }: { store: BoardStore }) {
     scale: number;
   } | null>(null);
   const [target, setTarget] = useState<string | null>(null);
-  const displayJobs =
+  const projectedMove =
     drag && target
-      ? jobs.map((job) =>
-          job.id === drag.job.id ? { ...job, status: target } : job,
-        )
-      : jobs;
+      ? { id: drag.job.id, status: target }
+      : move.isPending
+        ? move.variables
+        : undefined;
+  const displayJobs = projectedMove
+    ? jobs.map((job) =>
+        job.id === projectedMove.id
+          ? { ...job, status: projectedMove.status }
+          : job,
+      )
+    : jobs;
   function stageOf(id: string) {
     return columns.includes(id)
       ? id
@@ -270,6 +277,7 @@ function Board({ store }: { store: BoardStore }) {
             close={closeEditor}
             save={async (draft) => {
               await create.mutateAsync(draft);
+              if (filter === "Closed") setFilter("All stages");
               setNotice("Job added to Saved.");
             }}
             move={moveTo}
