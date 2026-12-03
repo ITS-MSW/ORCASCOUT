@@ -1,7 +1,7 @@
-import { CaretDown, Check, X } from "@keyline-icons/react/duotone";
+import { CaretDown, Check, Search, X } from "@keyline-icons/react/duotone";
 import type { ComponentProps } from "react";
 
-const icons = { ChevronDownIcon: CaretDown, CheckIcon: Check, XIcon: X } as const;
+const icons = { ChevronDownIcon: CaretDown, CheckIcon: Check, SearchIcon: Search, XIcon: X } as const;
 
 type RegistryIcon = Pick<ComponentProps<"svg">, "className" | "aria-hidden"> & {
   lucide: keyof typeof icons;

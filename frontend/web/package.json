@@ -6,6 +6,7 @@
     "dev": "vite --host",
     "build": "vite build",
     "build:react-dom": "vite build --mode react-dom",
+    "build:redact": "vite build --mode redact",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
