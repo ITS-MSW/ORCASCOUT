@@ -18,6 +18,7 @@ import {
 } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { SelectItem } from "../ui/select";
+import type { DialogFocus } from "./use-dialog-focus";
 import { PickerField } from "./picker-field";
 import { Textarea } from "../ui/textarea";
 import { Button } from "../ui/button";
@@ -72,11 +73,13 @@ export function DirectoryEditor({
   entry,
   onClose,
   onSaved,
+  focus,
 }: {
   kind: DirectoryEntry["kind"];
   entry?: DirectoryEntry;
   onClose: () => void;
   onSaved: (id: string) => void;
+  focus?: DialogFocus;
 }) {
   const { store } = useWorkspace();
   const cache = useQueryClient();
@@ -167,7 +170,7 @@ export function DirectoryEditor({
         if (!open && !busy) onClose();
       }}
     >
-      <DialogPopup showCloseButton={false}>
+      <DialogPopup {...focus} showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>
             {entry ? "Edit" : "Add"} {kind}

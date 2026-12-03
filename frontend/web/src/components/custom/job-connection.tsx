@@ -7,6 +7,7 @@ import { SelectGroup, SelectItem, SelectGroupLabel } from "../ui/select";
 import { PickerField } from "./picker-field";
 import { Copy, Mail, User } from "@keyline-icons/react/duotone";
 import { Button } from "../ui/button";
+import { useDialogFocus } from "./use-dialog-focus";
 import { DirectoryEditor } from "./directory-editor";
 
 export function JobConnection({ job }: { job: Job }) {
@@ -15,6 +16,7 @@ export function JobConnection({ job }: { job: Job }) {
   const directory = useQuery(directoryOptions(store));
   const [creating, setCreating] = useState<DirectoryLink["kind"] | null>(null);
   const panelId = useId();
+  const editorFocus = useDialogFocus('input[name="name"]');
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -192,6 +194,7 @@ export function JobConnection({ job }: { job: Job }) {
       {message && <output>{message}</output>}
       {creating && (
         <DirectoryEditor
+          focus={editorFocus}
           kind={creating}
           onClose={() => setCreating(null)}
           onSaved={(id) => {

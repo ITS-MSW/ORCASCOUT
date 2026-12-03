@@ -8,17 +8,20 @@ import {
   templatesOptions,
   type Template,
 } from "../../data/templates";
+import type { DialogFocus } from "./use-dialog-focus";
 import { LibraryDialog, LibraryField } from "./library-fields";
 
 export function TemplateEditor({
   store,
   template,
   remove = false,
+  focus,
   close,
 }: {
   store: BoardStore;
   template?: Template;
   remove?: boolean;
+  focus: DialogFocus;
   close: () => void;
 }) {
   const [title, setTitle] = useState(template?.title ?? "");
@@ -59,6 +62,7 @@ export function TemplateEditor({
   });
   return (
     <LibraryDialog
+      focus={focus}
       title={
         remove
           ? "Delete template?"

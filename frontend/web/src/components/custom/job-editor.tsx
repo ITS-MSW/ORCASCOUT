@@ -18,6 +18,7 @@ import { PickerField } from "./picker-field";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { stages, stageName, type Job, type NewJob } from "../../data/jobs";
+import { useDialogFocus } from "./use-dialog-focus";
 import { JobConnection } from "./job-connection";
 
 const textFields = {
@@ -75,6 +76,9 @@ export default function JobEditor({
 }) {
   const [view, setView] = useState<"details" | "edit" | "delete">(
     job ? "details" : "edit",
+  );
+  const focus = useDialogFocus(
+    job ? '[role="combobox"]' : 'input[name="title"]',
   );
   const [stage, setStage] = useState(job?.status ?? "saved");
   const [busy, setBusy] = useState(false);
@@ -172,6 +176,7 @@ export default function JobEditor({
       }}
     >
       <DialogPopup
+        {...focus}
         showCloseButton={false}
         className={view === "delete" ? undefined : "sm:max-w-xl"}
       >

@@ -1,3 +1,4 @@
+import type { DialogFocus } from "./use-dialog-focus";
 import type { ReactNode } from "react";
 import { Field as FormField, FieldLabel } from "../ui/field";
 import { Textarea } from "../ui/textarea";
@@ -56,6 +57,7 @@ export function LibraryDialog({
   busy,
   error,
   destructive,
+  focus,
   children,
 }: {
   title: string;
@@ -65,6 +67,7 @@ export function LibraryDialog({
   busy: boolean;
   error?: string;
   destructive?: boolean;
+  focus?: DialogFocus;
   children: ReactNode;
 }) {
   return (
@@ -74,7 +77,7 @@ export function LibraryDialog({
         if (!open && !busy) close();
       }}
     >
-      <DialogPopup showCloseButton={false}>
+      <DialogPopup {...focus} showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>

@@ -98,6 +98,13 @@ function Board({ store }: { store: BoardStore }) {
     setAdding(false);
     if (selected) await navigate({ search: {}, replace: true });
     requestAnimationFrame(() => {
+      // A deep link or deleted card may have no opener. Only supply a fallback
+      // if focus is still unclaimed, especially when another dialog just opened.
+      if (
+        document.activeElement !== document.body ||
+        document.querySelector('[role="dialog"]')
+      )
+        return;
       const card =
         id &&
         document.querySelector<HTMLButtonElement>(

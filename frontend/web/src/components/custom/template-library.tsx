@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Field as FormField, FieldLabel } from "../ui/field";
 import {
@@ -19,24 +19,26 @@ import {
   DialogPopup,
   DialogTitle,
 } from "../ui/dialog";
+import { useDialogFocus, type DialogFocus } from "./use-dialog-focus";
 import { LibraryMessage } from "./library-fields";
 import { TemplateEditor } from "./template-editor";
 import { PageHeading } from "./page-heading";
 
 type Selection =
-  | { kind: "create" }
-  | { kind: "detail" | "edit" | "remove"; id: string };
+  { kind: "create" } | { kind: "detail" | "edit" | "remove"; id: string };
 
 function TemplateDetails({
   row,
   close,
   edit,
   remove,
+  focus,
 }: {
   row: Template;
   close: () => void;
   edit: () => void;
   remove: () => void;
+  focus: DialogFocus;
 }) {
   async function copy(value: string, copied: string) {
     try {
@@ -55,7 +57,7 @@ function TemplateDetails({
         if (!open) close();
       }}
     >
-      <DialogPopup>
+      <DialogPopup {...focus}>
         <DialogHeader>
           <DialogTitle>{row.title}</DialogTitle>
         </DialogHeader>
@@ -140,13 +142,40 @@ function TemplateList({ store }: { store: BoardStore }) {
     selection && "id" in selection
       ? rows.find((row) => row.id === selection.id)
       : undefined;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const newTemplate = useRef<HTMLButtonElement>(null);
+  const { ref } = useDialogFocus(
+    selection?.kind === "detail" || selection?.kind === "remove"
+      ? "button"
+      : "input",
+  );
+  // Detail, edit and delete are successive dialogs in one flow. Restore the
+  // list trigger only when the flow ends and the updated list is mounted.
+  const focus = { ref, finalFocus: false };
+  function open(next: Selection, button: HTMLButtonElement) {
+    trigger.current = button;
+    setSelection(next);
+  }
+  const dialogVisible = selection?.kind === "create" || selected !== undefined;
+  useEffect(() => {
+    if (dialogVisible || !trigger.current) return;
+    const button = trigger.current.isConnected
+      ? trigger.current
+      : newTemplate.current;
+    trigger.current = null;
+    if (document.activeElement === document.body)
+      button?.focus({ preventScroll: true });
+  }, [dialogVisible]);
   const close = () => setSelection(undefined);
   return (
     <>
       <PageHeading
         title="Templates"
         action={
-          <Button onClick={() => setSelection({ kind: "create" })}>
+          <Button
+            ref={newTemplate}
+            onClick={(event) => open({ kind: "create" }, event.currentTarget)}
+          >
             New template
           </Button>
         }
@@ -231,8 +260,11 @@ function TemplateList({ store }: { store: BoardStore }) {
                     <Button
                       variant="outline"
                       aria-label={"Open " + row.title}
-                      onClick={() =>
-                        setSelection({ kind: "detail", id: row.id })
+                      onClick={(event) =>
+                        open(
+                          { kind: "detail", id: row.id },
+                          event.currentTarget,
+                        )
                       }
                     >
                       Open template
@@ -245,12 +277,13 @@ function TemplateList({ store }: { store: BoardStore }) {
         </div>
       )}
       {selection?.kind === "create" && (
-        <TemplateEditor store={store} close={close} />
+        <TemplateEditor store={store} close={close} focus={focus} />
       )}
       {selected && selection?.kind === "detail" && (
         <TemplateDetails
           row={selected}
           close={close}
+          focus={focus}
           edit={() => setSelection({ kind: "edit", id: selected.id })}
           remove={() => setSelection({ kind: "remove", id: selected.id })}
         />
@@ -259,6 +292,7 @@ function TemplateList({ store }: { store: BoardStore }) {
         (selection?.kind === "edit" || selection?.kind === "remove") && (
           <TemplateEditor
             store={store}
+            focus={focus}
             template={selected}
             remove={selection.kind === "remove"}
             close={close}
