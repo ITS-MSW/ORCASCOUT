@@ -258,7 +258,7 @@ export function BoardColumn({
                 Math.min(1, Math.max(0, event.currentTarget.scrollTop) / 24),
               )
             }
-            className="flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain px-1.5 pt-2 [scrollbar-width:thin] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-button-hover"
+            className="flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain px-1.5 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-button-hover"
           >
             <AnimatePresence initial={false}>
               {column.tickets.map((ticket) => (
