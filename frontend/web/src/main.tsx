@@ -1,20 +1,32 @@
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app";
+import { guest, local } from "./data/jobs";
+import { mirageEnabled } from "./lib/browser-workspace";
 import "./styles/global.css";
+
 const AccountApp = lazy(() => import("./lib/account-app"));
-const enabled =
-  window.isSecureContext &&
-  !!import.meta.env.VITE_CONVEX_URL &&
-  /^pk_(test|live)_/.test(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY ?? "");
-createRoot(document.getElementById("root")!).render(
-  enabled ? (
-    <Suspense
-      fallback={<App account={{ authMessage: "Connecting to sign-in…" }} />}
-    >
-      <AccountApp />
-    </Suspense>
-  ) : (
-    <App />
-  ),
-);
+const Feedback = import.meta.env.DEV
+  ? lazy(() => import("agentation").then(({ Agentation }) => ({ default: Agentation })))
+  : null;
+const root = createRoot(document.getElementById("root")!);
+
+async function start() {
+  const accountEnabled = window.isSecureContext && !!import.meta.env.VITE_CONVEX_URL
+    && /^pk_(test|live)_/.test(import.meta.env.VITE_CLERK_PUBLISHABLE_KEY ?? "");
+  let workspace = <App />;
+  if (import.meta.env.DEV && mirageEnabled) {
+    const { prepareMirage } = await import("./dev/mirage/start");
+    await prepareMirage();
+    workspace = <App account={{ store: local, accountName: "Sam Vale" }} />;
+  } else if (accountEnabled) {
+    workspace = (
+      <Suspense fallback={<App account={{ store: guest, authMessage: "Signing in…" }} />}>
+        <AccountApp />
+      </Suspense>
+    );
+  }
+  root.render(<>{workspace}{Feedback && <Suspense fallback={null}><Feedback /></Suspense>}</>);
+}
+
+void start().catch(() => root.render(<main><h1>Workspace unavailable</h1><p>Reload to try again.</p></main>));
