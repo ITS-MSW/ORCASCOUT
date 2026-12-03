@@ -1,6 +1,6 @@
 export const mirageEnabled = import.meta.env.DEV && import.meta.env.VITE_MIRAGE === "true";
 
-const scenarioNames = ["populated", "empty", "loading", "error"] as const;
+const scenarioNames = ["populated", "interview-week", "starting-out", "empty", "loading", "error"] as const;
 type Scenario = typeof scenarioNames[number];
 
 function scenarioForTab(): Scenario {

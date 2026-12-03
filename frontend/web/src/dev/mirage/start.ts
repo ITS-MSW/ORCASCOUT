@@ -2,13 +2,61 @@ import { browserKey, scenario } from "../../lib/browser-workspace";
 import { browserCvs } from "../../data/cv-files";
 import { createdAt, directory, jobs, profile, templates } from "./fixtures";
 import sampleCv from "./sample-cv.pdf?raw";
+import { applications, companies, contacts, outreachTemplates } from "./pipeline-fixtures";
+import type { Directory } from "../../data/directory";
 
-const initial = [
-  ["orcascout.local-board.v1", jobs],
-  ["orcascout.local-directory.v1", directory],
-  ["orcascout.templates.v1", templates],
-  ["orcascout.profile.v1", profile],
-] as const;
+const keys = {
+  jobs: browserKey("orcascout.local-board.v1"), directory: browserKey("orcascout.local-directory.v1"),
+  templates: browserKey("orcascout.templates.v1"), profile: browserKey("orcascout.profile.v1"),
+};
+const cvAssets = import.meta.glob<string>("./cv-samples/*", { eager: true, query: "?url", import: "default" });
+const cvNames: Record<string, string> = {
+  "product-design": "Product design portfolio CV", accessibility: "Accessibility specialist CV",
+  research: "User research CV", engineering: "Frontend engineering CV", operations: "Design operations CV", content: "Content design CV",
+};
+
+async function seedCvs(upgrading: boolean) {
+  const existing = new Set((await browserCvs.list()).map(row => row.id));
+  if (!upgrading && !existing.has("cv-sam-vale")) {
+    const file = new File([sampleCv], "sam-vale-cv.pdf", { type: "application/pdf" });
+    await browserCvs.add(file, "Product design CV", { id: "cv-sam-vale", createdAt });
+  }
+  if (scenario === "starting-out") return;
+  for (const [index, [path, url]] of Object.entries(cvAssets).entries()) {
+    const filename = path.slice(path.lastIndexOf("/") + 1);
+    const [stem, extension] = filename.split(".");
+    const id = "pipeline-cv-" + stem;
+    if (existing.has(id)) continue;
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Could not load the example CV.");
+    const type = extension === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+    const file = new File([await response.blob()], filename, { type });
+    await browserCvs.add(file, cvNames[stem], { id, createdAt: createdAt - (index + 1) * 86_400_000 });
+  }
+}
+
+function appendMissing<T extends { id: string }>(previous: T[], additions: T[]): T[] {
+  const known = new Set(previous.map(row => row.id));
+  return [...previous, ...additions.filter(row => !known.has(row.id))];
+}
+
+function seedWorkspace(upgrading: boolean) {
+  const small = scenario === "starting-out";
+  const initialJobs = small ? jobs.slice(1, 3) : jobs;
+  const baseJobs = JSON.parse(localStorage.getItem(keys.jobs) ?? JSON.stringify(upgrading ? [] : initialJobs)) as typeof jobs;
+  const baseDirectory = JSON.parse(localStorage.getItem(keys.directory) ?? JSON.stringify(upgrading ? { contacts: [], companies: [] } : directory)) as Directory;
+  const baseTemplates = JSON.parse(localStorage.getItem(keys.templates) ?? JSON.stringify(upgrading ? [] : templates)) as typeof templates;
+  const extraJobs = scenario === "interview-week"
+    ? applications.map((job, i) => i % 4 === 0 ? job : { ...job, status: "interview" })
+    : applications;
+  localStorage.setItem(keys.jobs, JSON.stringify(appendMissing(baseJobs, small ? [] : extraJobs)));
+  localStorage.setItem(keys.directory, JSON.stringify({
+    companies: appendMissing(baseDirectory.companies, small ? [] : companies),
+    contacts: appendMissing(baseDirectory.contacts, small ? [] : contacts),
+  }));
+  localStorage.setItem(keys.templates, JSON.stringify(appendMissing(baseTemplates, small ? [] : outreachTemplates)));
+  if (!upgrading && !localStorage.getItem(keys.profile)) localStorage.setItem(keys.profile, JSON.stringify(profile));
+}
 
 async function reset() {
   const db = indexedDB.deleteDatabase(browserKey("orcascout-cv-library"));
@@ -17,7 +65,7 @@ async function reset() {
     db.onerror = () => reject(db.error);
     db.onblocked = () => reject(new Error("Close other tabs using this workspace and retry."));
   });
-  for (const [key] of initial) localStorage.removeItem(browserKey(key));
+  for (const key of Object.values(keys)) localStorage.removeItem(key);
   localStorage.removeItem(browserKey("initialized"));
 }
 
@@ -29,11 +77,11 @@ export async function prepareMirage() {
     history.replaceState(history.state, "", url);
   }
   const initialized = browserKey("initialized");
-  if (localStorage.getItem(initialized)) return;
+  const version = localStorage.getItem(initialized);
+  if (version === "2") return;
   if (scenario !== "empty") {
-    const file = new File([sampleCv], "sam-vale-cv.pdf", { type: "application/pdf" });
-    await browserCvs.add(file, "Product design CV", { id: "cv-sam-vale", createdAt });
-    for (const [key, value] of initial) localStorage.setItem(browserKey(key), JSON.stringify(value));
+    await seedCvs(version === "1");
+    seedWorkspace(version === "1");
   }
-  localStorage.setItem(initialized, "1");
+  localStorage.setItem(initialized, "2");
 }
