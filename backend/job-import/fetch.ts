@@ -1,5 +1,9 @@
 import { publicHop } from "./public-http";
-import { postingSource, requirePostingSource } from "./source";
+import {
+  isIndeedDetailPath,
+  postingSource,
+  requirePostingSource,
+} from "./source";
 import { parseGreenhouse, parseJobPage } from "./posting";
 import { unavailable } from "./errors";
 
@@ -50,6 +54,16 @@ export async function readPublicJob(raw: string, request = publicHop) {
     const destination = new URL(result.redirect, source.url);
     const next = postingSource(destination.href);
     if (!next) break;
+    if (source.kind === "indeed") {
+      if (
+        next.kind !== "indeed" ||
+        next.id !== source.id ||
+        !isIndeedDetailPath(destination.pathname)
+      )
+        break;
+      source = { ...next, listing: source.listing };
+      continue;
+    }
     if (
       source.kind === "linkedin" &&
       (next.kind !== "linkedin" ||

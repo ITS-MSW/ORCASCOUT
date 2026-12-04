@@ -3,6 +3,40 @@ import { ListingError } from "./errors";
 export const maxCopiedUrlLength = 16_384;
 const maxRequestUrlLength = 2048;
 const linkedInHost = /^(?:(?:www|[a-z]{2})\.)?linkedin\.com$/;
+const indeedHost =
+  /^(?:(?:www|[a-z]{2})\.)?indeed\.com$|^(?:www\.)?indeed\.(?:co\.uk|com\.au|ca|fr|de)$/;
+
+export function isIndeedDetailPath(path: string) {
+  return /^\/(?:m\/)?viewjob\/?$/.test(path) || /^\/job\/[^/]+\/?$/.test(path);
+}
+
+function indeedSource(url: URL) {
+  const detail = isIndeedDetailPath(url.pathname);
+  const slug = /^\/job\/(?:[^/]+-)?([0-9a-f]{16})\/?$/i.exec(url.pathname);
+  const keys = [
+    ...url.searchParams.getAll("jk"),
+    ...url.searchParams.getAll("vjk"),
+  ];
+  if (slug) keys.push(slug[1]);
+  const id = keys[0]?.toLowerCase();
+  if (
+    !id ||
+    !/^[a-f0-9]{16}$/.test(id) ||
+    keys.some((key) => key.toLowerCase() !== id) ||
+    (url.pathname.startsWith("/job/") && !slug) ||
+    (!detail &&
+      !/^\/(?:jobs\/?|cmp\/[^/]+\/jobs\/?|[ql]-[^/]+\.html|(?:rc|pagead)\/clk)?$/.test(
+        url.pathname,
+      ))
+  )
+    return null;
+  const listing = url.origin + "/viewjob?jk=" + id;
+  const request = detail
+    ? url.origin + url.pathname + (slug ? "" : "?jk=" + id)
+    : listing;
+  if (request.length > maxRequestUrlLength) return null;
+  return { kind: "indeed" as const, id, listing, url: request };
+}
 
 function linkedInSource(url: URL) {
   const direct = /^\/jobs\/view\/(?:[^/]+-)?([1-9]\d{0,19})\/?$/.exec(
@@ -52,6 +86,11 @@ function resolvePostingSource(raw: string) {
   )
     return null;
 
+  if (indeedHost.test(hostname))
+    return (
+      indeedSource(url) ??
+      "Open one Indeed job and copy its link, or paste its title, company, location and description."
+    );
   if (linkedInHost.test(hostname)) {
     const source = linkedInSource(url);
     if (!source && /^\/jobs(?:\/|$)/.test(pathname))
