@@ -1,47 +1,51 @@
-# OrcaScout v2
+[![Mitos — a job application tracker. A violet thread forms the Mitos mark above a dithered landscape.](docs/media/mitos-cover.png)](https://orcascout.vercel.app)
 
-OrcaScout tracks job applications. The v2 workspace pairs a client-rendered TanStack web app with the existing Convex backend. The [feature backlog](backlog.md) inventories v1 and tracks the rebuild. The [foundation spec](specs/foundation.md) describes the first slice.
+# Mitos
+
+Pick up a job application where you left it. Mitos keeps the listing, the people you’ve contacted, and your outreach in one workspace. Its name comes from *mítos*, the thread Ariadne gave Theseus to find his way back through the labyrinth.
+
+**[Open Mitos](https://orcascout.vercel.app)** · [Run locally](#run-locally) · [Contribute](#contribute)
+
+## From a listing to a follow-up
+
+1. **Save a role.** Paste a public job link into **Add job**. Review the imported title, company, location, and salary before saving. If the site blocks the import, paste the description instead.
+2. **Track the application.** Move the card between stages as you apply, interview, or hear back. Open the dashboard to see recent activity or filter the chart by stage.
+3. **Prepare your outreach.** Find the company and its contacts in **Email DB**, preview a résumé in **Resume**, and copy a subject or message from **Templates**.
+
+Press **⌘K** on macOS or **Ctrl+K** on Windows and Linux to find an application or jump to another page.
 
 ## Run locally
 
-Install the Bun version pinned in the root package.json. From the repository root:
+Mitos uses React, TanStack Router and Query, Vite, Clerk, and Convex. Install the Bun version pinned in [package.json](package.json), then install the workspace dependencies.
 
 ```sh
 bun install --frozen-lockfile
-bun run dev
 ```
 
-Open the localhost URL printed by Vite to sign in. Testing sign-in from another device requires an HTTPS origin.
+**Explore with sample data.** Put the following in `frontend/web/.env.development.local`. Start or restart Vite with `bun run dev`, then open `/dashboard?mirage=populated` on the localhost URL it prints.
 
-Development opens the Clerk and Convex account workspace. For isolated fixture testing, set `VITE_MIRAGE=true` in frontend/web/.env.development.local and restart Vite. Agentation is available from the desktop development toolbar.
-
-With Mirage explicitly enabled, open /jobs?mirage=empty, /jobs?mirage=loading, /jobs?mirage=error or /jobs?mirage=populated to switch the current tab. Each scenario keeps its own browser data. Append &mirage-reset=1 to a scenario URL to restore only that scenario.
-
-To connect an existing development account, copy frontend/web/.env.example to frontend/web/.env.local and supply `VITE_CONVEX_URL` and `VITE_CLERK_PUBLISHABLE_KEY` for the same environment. The Vercel build also accepts the existing `NEXT_PUBLIC_CONVEX_URL` and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` when the corresponding Vite settings are empty. Keep server credentials out of the `VITE_` namespace.
-
-The web app can use the existing Convex deployment directly. For backend development, copy backend/.env.example to backend/.env.local, configure your development deployment, then run the following from backend/:
-
-```sh
-bunx convex dev
+```dotenv
+VITE_MIRAGE=true
 ```
 
-This command syncs backend code to the selected development deployment. Keep the existing Clerk issuer and Convex JWT template paired when testing real sign-in.
+**Use your development account.** Turn Mirage off, copy [frontend/web/.env.example](frontend/web/.env.example) to `frontend/web/.env.local`, and set `VITE_CONVEX_URL` and `VITE_CLERK_PUBLISHABLE_KEY` for the same environment. Run `bun run dev` and open the printed URL. Sign-in from another device requires HTTPS.
 
-## Verify
+<details>
+<summary>Backend setup and development tools</summary>
+
+- To work on backend functions, copy [backend/.env.example](backend/.env.example) to `backend/.env.local`, select your development deployment, and run `bunx convex dev` from `backend/`. This syncs functions to that deployment. Pair the existing Clerk issuer and Convex JWT template when testing sign-in.
+- The Vercel build also accepts `NEXT_PUBLIC_CONVEX_URL` and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` when their Vite equivalents are empty. Keep server credentials out of `VITE_` variables.
+- With Mirage enabled, open `/jobs?mirage=empty`, `loading`, `error`, or `populated` by changing the value of the `mirage` parameter. Append `&mirage-reset=1` to restore that scenario. Agentation is available in the desktop development toolbar.
+
+</details>
+
+## Contribute
+
+Branch from `v2.0`, link the feature spec in your PR, and target `v2.0`. Approved releases go from `v2.0` to `main`. Run both checks before opening a PR.
 
 ```sh
 bun run check
 bun run build
 ```
 
-## Component reference
-
-The source reference belongs under the ignored inspo/ directory:
-
-```sh
-git clone https://github.com/Imfa-Solutions/boardui.git inspo/boardui
-```
-
-## Contribute
-
-Start a feature or fix branch from v2.0. Link its spec in the PR and target v2.0. The release PR goes from v2.0 to main after the rebuild is approved. See [AGENTS.md](AGENTS.md) for shared implementation rules.
+[Contributor guide](AGENTS.md) · [Feature backlog](backlog.md) · [Workspace architecture](specs/foundation.md)
