@@ -23,6 +23,7 @@ import {
 } from "../ui/dialog";
 import { LibraryMessage } from "./library-fields";
 import { TemplateEditor } from "./template-editor";
+import { TemplateCard } from "./template-card";
 import { PageHeading } from "./page-heading";
 
 type Selection =
@@ -50,14 +51,14 @@ function TemplateDetails({
   return (
     <DialogPopup>
       <DialogHeader>
-        <DialogTitle>{row.title}</DialogTitle>
+        <DialogTitle><span className="wrap-anywhere">{row.title}</span></DialogTitle>
       </DialogHeader>
       <DialogPanel>
         <div className="grid gap-4">
           {row.subject && (
             <section className="grid gap-2">
               <h3 className="text-sm font-medium">Subject</h3>
-              <p className="select-text break-words">{row.subject}</p>
+              <p className="select-text wrap-anywhere">{row.subject}</p>
               <div>
                 <Button
                   size="sm"
@@ -73,7 +74,7 @@ function TemplateDetails({
           )}
           <section className="grid gap-2">
             <h3 className="text-sm font-medium">Message</h3>
-            <p className="select-text whitespace-pre-wrap break-words">
+            <p className="select-text whitespace-pre-wrap wrap-anywhere">
               {row.body}
             </p>
             <div>
@@ -87,7 +88,7 @@ function TemplateDetails({
             </div>
           </section>
           {row.tags.length > 0 && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground wrap-anywhere">
               {row.tags.join(" · ")}
             </p>
           )}
@@ -168,8 +169,8 @@ function TemplateList({ store }: { store: BoardStore }) {
         </LibraryMessage>
       ) : (
         <div className="grid gap-4">
-          <section aria-label="Filter templates" className="grid gap-3">
-            <div className="max-w-md">
+          <section aria-label="Filter templates" className="flex flex-wrap items-end gap-x-6 gap-y-3">
+            <div className="w-full max-w-md sm:w-80">
               <FormField>
                 <FieldLabel>Search templates</FieldLabel>
                 <Input
@@ -181,10 +182,10 @@ function TemplateList({ store }: { store: BoardStore }) {
               </FormField>
             </div>
             {available.length > 0 && (
-              <fieldset className="flex flex-wrap gap-2">
+              <fieldset className="flex min-w-0 flex-wrap gap-2">
                 <legend className="mb-2 text-sm font-medium">Tags</legend>
                 {available.map((tag, index) => (
-                  <div key={tag} className="flex items-center gap-2">
+                  <div key={tag} className="flex min-w-0 items-center gap-2 text-sm">
                     <Checkbox
                       id={"template-tag-" + index}
                       aria-label={tag}
@@ -197,7 +198,7 @@ function TemplateList({ store }: { store: BoardStore }) {
                         )
                       }
                     />
-                    <label htmlFor={"template-tag-" + index}>{tag}</label>
+                    <label className="wrap-anywhere" htmlFor={"template-tag-" + index}>{tag}</label>
                   </div>
                 ))}
               </fieldset>
@@ -220,30 +221,9 @@ function TemplateList({ store }: { store: BoardStore }) {
           {!visible.length ? (
             <LibraryMessage>No templates match these filters.</LibraryMessage>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
+            <ul aria-label="Saved templates" className="@container grid min-w-0 grid-cols-1 gap-3">
               {visible.map((row) => (
-                <li key={row.id} className="panel grid min-w-0 gap-2">
-                  <h2 className="break-words font-medium">{row.title}</h2>
-                  <span className="line-clamp-2 break-words text-sm text-muted-foreground">
-                    {row.subject || row.body}
-                  </span>
-                  {row.tags.length > 0 && (
-                    <span className="break-words text-xs text-primary">
-                      {row.tags.join(" · ")}
-                    </span>
-                  )}
-                  <div>
-                    <DialogTrigger
-                      render={<Button variant="outline" />}
-                      aria-label={"Open " + row.title}
-                      onClick={() =>
-                        setSelection({ kind: "detail", id: row.id })
-                      }
-                    >
-                      Open template
-                    </DialogTrigger>
-                  </div>
-                </li>
+                <TemplateCard key={row.id} row={row} open={() => setSelection({ kind: "detail", id: row.id })} />
               ))}
             </ul>
           )}
