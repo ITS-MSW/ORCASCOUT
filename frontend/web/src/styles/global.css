@@ -387,12 +387,14 @@
     content: "";
     position: absolute;
     inset: 0 0 auto;
-    height: clamp(2.75rem, 5vw, 4rem);
+    height: clamp(5.5rem, 8.6vw, 8.25rem);
     z-index: -1;
     pointer-events: none;
-    background: radial-gradient(ellipse 85% 100% at 35% 0%, var(--accent) 32%, transparent 100%);
-    mask-image: url("./workspace-dither.svg");
-    mask-size: 16px 16px;
+    background: var(--accent);
+    mask-image: url("./workspace-sky.png");
+    mask-size: max(100%, 64rem) 100%;
+    mask-position: 24% top;
+    mask-repeat: no-repeat;
   }
 
   @media print, (forced-colors: active) {

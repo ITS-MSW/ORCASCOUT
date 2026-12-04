@@ -26,7 +26,7 @@ Exercise every route, light/dark/system modes, keyboard shortcuts inside and out
 
 ## Board, workspace navigation and commands
 
-Place a shallow swipe of ordered dither at the top of each workspace page. Use the current theme's accent at full strength near the top and taper the ink to transparent before the content. The swipe scrolls away with the header and does not take up space or intercept input.
+Place a shallow, irregular bank of pixel clouds at the top of each workspace page. Use the theme accent for the solid crests. Break the lower edges into bands of progressively sparser square pixels, leaving open space between the crests. Keep the artwork behind the header, in document flow as it scrolls away, and transparent to pointer input.
 
 - Use Devl Accounts CRM status treatments and motion for the seven application stages. Give each column a meaningful label and description. Keep drag, keyboard movement, reduced motion and access to every card.
 - Install Devl Liquid Segments for tab-style choices. Tab selection must keep route history, filters, accessible names and keyboard navigation working.

@@ -1,6 +1,6 @@
 # Component sources
 
-The swipe at the top of the shared layout uses a static SVG mask exported from the official [dithercn dither-core registry](https://dithercn.dev/r/dither-core.json) with `ditherMask(0.125, { matrix: "bayer8", cell: 2 })`. The ink comes directly from `--accent` in each theme. The tile needs no client-side renderer.
+The shared header uses a static rendering of the [leo.here night sky](https://leo.here), built on [dithercn](https://dithercn.dev/). The mask samples the warped simplex-noise cloud field at its still time of 14, with the night glow and lower fade, 17 tone levels, and a 4×4 Bayer threshold. Stars and rain are omitted. The two ink densities use the current theme’s `--accent`. Square cells are baked into a 1536×132 alpha mask and the header crops the sky on phones.
 
 The Jobs, Profile, Appearance and Dashboard screens use [Devl registry source](https://devl.dev/docs). Each registry statement below names the unmodified UTF-8 source file by SHA-256. The installed files under `src/components/devl` adapt these screens to OrcaScout's data and navigation.
 
