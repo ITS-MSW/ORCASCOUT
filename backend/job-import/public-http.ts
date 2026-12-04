@@ -4,7 +4,8 @@ import type { LookupFunction } from "node:net";
 import ipaddr from "ipaddr.js";
 import { get } from "node:https";
 import type { IncomingMessage } from "node:http";
-import { ListingError } from "./errors";
+import { indeedDenied, indeedUnavailable, ListingError } from "./errors";
+import { postingSource } from "./source";
 
 export function publicAddress(value: string) {
   if (!ipaddr.isValid(value) || value.includes("%")) return false;
@@ -74,6 +75,18 @@ export async function publicHop(
       throw new ListingError(
         "The listing site is limiting requests. Try again later or paste the job description.",
       );
+    if (
+      (statusCode === 401 ||
+        statusCode === 403 ||
+        headers["cf-mitigated"] === "challenge") &&
+      postingSource(href)?.kind === "indeed"
+    )
+      throw new ListingError(indeedDenied);
+    if (
+      (statusCode === 404 || statusCode === 410) &&
+      postingSource(href)?.kind === "indeed"
+    )
+      throw new ListingError(indeedUnavailable);
     if (
       [301, 302, 303, 307, 308].includes(statusCode ?? 0) &&
       typeof headers.location === "string"

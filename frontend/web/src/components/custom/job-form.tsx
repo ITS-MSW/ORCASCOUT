@@ -96,8 +96,9 @@ export function JobForm({
     };
     setDraft((current) => {
       const next = { ...current };
-      if (!paste && postingSource(result.url)?.kind === "linkedin")
-        next.url = result.url;
+      const source = postingSource(paste ? current.url : result.url);
+      if (source?.kind === "indeed" || (!paste && source?.kind === "linkedin"))
+        next.url = source.listing;
       for (const key of Object.keys(updated) as (keyof typeof updated)[]) {
         if (!edited.current.has(key)) next[key] = updated[key];
       }
@@ -176,9 +177,7 @@ export function JobForm({
                 rows={4}
                 maxLength={maxPostingLength}
                 value={text}
-                placeholder={
-                  "Role: Product designer\nCompany: Acme Studio\nPaste the posting here"
-                }
+                placeholder="Paste the job title, company, location and description"
                 onChange={(event) => {
                   resetRequest();
                   setText(event.target.value);

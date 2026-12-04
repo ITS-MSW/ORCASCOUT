@@ -1,8 +1,10 @@
 import { Parser } from "htmlparser2";
 import { decodeHTML } from "entities";
 import { checkLinkedInPageUrl, readLinkedInPage } from "./linkedin";
+import { checkIndeedPageUrl, readIndeedPage } from "./indeed-page";
+import { indeedUnavailable, ListingError } from "./errors";
 import type { postingSource } from "./source";
-import { arrangement, maxPostingLength, parsePostingText } from "./text";
+import { arrangement, maxPostingLength, parseListingBody } from "./text";
 
 function object(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -192,7 +194,7 @@ export function parseGreenhouse(data: unknown, id: string, listing: string) {
   if (String(entry.id) !== id || !field(entry.title))
     throw new Error("Listing unavailable.");
   const markup = typeof entry.content === "string" ? entry.content : "";
-  const job = parsePostingText(
+  const job = parseListingBody(
     readMarkup(/^\s*&lt;/i.test(markup) ? decodeHTML(markup) : markup).text,
     listing,
   );
@@ -225,27 +227,36 @@ export function parseJobPage(
 ) {
   const { listing } = source;
   const lever = source.kind === "lever";
-  const linkedIn =
+  const detailPage =
     source.kind === "linkedin"
       ? readLinkedInPage(html, listing, source.id)
-      : null;
-  const page = readMarkup(linkedIn?.html ?? html);
-  const matches = (linkedIn?.blocks ?? page.blocks).flatMap(findPostings);
+      : source.kind === "indeed"
+        ? readIndeedPage(html, listing, source.id)
+        : null;
+  const page = readMarkup(detailPage?.html ?? html);
+  const matches = (detailPage?.blocks ?? page.blocks).flatMap(findPostings);
   if (matches.length > 1) throw new Error("Open a single job listing.");
   const item = matches[0];
-  if (linkedIn && item) {
-    if (typeof item.url === "string") checkLinkedInPageUrl(item.url, listing);
+  if (detailPage && item) {
+    if (typeof item.url === "string") {
+      if (source.kind === "indeed")
+        checkIndeedPageUrl(item.url, listing, source.id);
+      else checkLinkedInPageUrl(item.url, listing);
+    }
     if (typeof item.validThrough === "string") {
       const expiry = /^\d{4}-\d{2}-\d{2}$/.test(item.validThrough)
         ? item.validThrough + "T23:59:59.999Z"
         : item.validThrough;
-      if (Date.parse(expiry) < Date.now()) throw new Error("Listing expired.");
+      if (Date.parse(expiry) < Date.now()) {
+        if (source.kind === "indeed") throw new ListingError(indeedUnavailable);
+        throw new Error("Listing expired.");
+      }
     }
   }
   const leverDetail = lever && page.posting;
-  const detail = linkedIn
-    ? linkedIn.title && page.text
-      ? { title: field(linkedIn.title), text: page.text }
+  const detail = detailPage
+    ? detailPage.title && page.text
+      ? { title: field(detailPage.title), text: page.text }
       : undefined
     : page.detail;
   if (!item && !leverDetail && !detail) throw new Error("Listing unavailable.");
@@ -253,14 +264,16 @@ export function parseJobPage(
     typeof item?.description === "string"
       ? readMarkup(item.description).text
       : "";
-  const job = parsePostingText(
+  const job = parseListingBody(
     description || detail?.text || (leverDetail ? page.text : ""),
     listing,
   );
   job.title ||= detail?.title ?? "";
-  if (linkedIn) {
-    job.companyName = field(linkedIn.companyName) || job.companyName;
-    job.location = field(linkedIn.location) || job.location;
+  if (detailPage) {
+    if (source.kind === "indeed")
+      job.title = field(detailPage.title) || job.title;
+    job.companyName = field(detailPage.companyName) || job.companyName;
+    job.location = field(detailPage.location) || job.location;
   }
   if (item) {
     job.title = field(item.title) || job.title;
