@@ -1,7 +1,38 @@
+import { ListingError } from "./errors";
+
+export const maxCopiedUrlLength = 16_384;
+const maxRequestUrlLength = 2048;
+const linkedInHost = /^(?:(?:www|[a-z]{2})\.)?linkedin\.com$/;
+
+function linkedInSource(url: URL) {
+  const direct = /^\/jobs\/view\/(?:[^/]+-)?([1-9]\d{0,19})\/?$/.exec(
+    url.pathname,
+  );
+  const selected = url.searchParams.getAll("currentJobId");
+  const id = direct?.[1] ?? selected[0];
+  if (
+    !id ||
+    !/^[1-9]\d{0,19}$/.test(id) ||
+    selected.some((value) => value !== id) ||
+    (!direct &&
+      !/^\/jobs(?:\/(?:search|search-results|collections(?:\/[\w-]+)?))?\/?$/.test(
+        url.pathname,
+      ))
+  )
+    return null;
+
+  const listing = "https://www.linkedin.com/jobs/view/" + id + "/";
+  // A public numeric URL can redirect to a country host and title slug.
+  // Request that path verbatim on direct links; the saved identity stays stable.
+  const request = direct ? url.origin + url.pathname : listing;
+  if (request.length > maxRequestUrlLength) return null;
+  return { kind: "linkedin" as const, id, url: request, listing };
+}
+
 /** Canonical listing and request URLs. Transport independently validates and
  * pins public DNS addresses for every connection, including redirects. */
-export function postingSource(raw: string) {
-  if (!raw || raw.length > 2048) return null;
+function resolvePostingSource(raw: string) {
+  if (!raw || raw.length > maxCopiedUrlLength) return null;
   let url: URL;
   try {
     url = new URL(raw);
@@ -20,6 +51,14 @@ export function postingSource(raw: string) {
     )
   )
     return null;
+
+  if (linkedInHost.test(hostname)) {
+    const source = linkedInSource(url);
+    if (!source && /^\/jobs(?:\/|$)/.test(pathname))
+      return "Use a LinkedIn link with one job ID. Open the job and copy its direct link, or paste its description.";
+    return source;
+  }
+  if (raw.length > maxRequestUrlLength) return null;
 
   const greenhouse =
     hostname === "boards-api.greenhouse.io"
@@ -57,4 +96,18 @@ export function postingSource(raw: string) {
     url: listing.href,
     listing: listing.href,
   };
+}
+
+export function postingSource(raw: string) {
+  const source = resolvePostingSource(raw);
+  return typeof source === "string" ? null : source;
+}
+
+export function requirePostingSource(raw: string) {
+  const source = resolvePostingSource(raw);
+  if (typeof source === "string") throw new ListingError(source);
+  if (source) return source;
+  throw new ListingError(
+    "This listing site is unsupported. Paste its job description instead.",
+  );
 }

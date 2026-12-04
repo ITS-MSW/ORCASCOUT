@@ -3,9 +3,10 @@
 import { ConvexError, v } from "convex/values";
 import { action } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { readPublicJob, unavailable } from "../job-import/fetch";
+import { readPublicJob } from "../job-import/fetch";
+import { ListingError, unavailable } from "../job-import/errors";
 import { enrichPublicJob } from "../job-import/gemini";
-import { postingSource } from "../job-import/source";
+import { maxCopiedUrlLength, postingSource } from "../job-import/source";
 import {
   maxPostingLength,
   parsePostingText,
@@ -37,8 +38,12 @@ export const preview = action({
   > => {
     if (!(await ctx.auth.getUserIdentity()))
       throw new ConvexError("Sign in to import a job.");
-    if ((text?.length ?? 0) > maxPostingLength || (url?.length ?? 0) > 2048)
+    if ((text?.length ?? 0) > maxPostingLength)
       throw new ConvexError("Shorten the posting and try again.");
+    if ((url?.length ?? 0) > maxCopiedUrlLength)
+      throw new ConvexError(
+        "Use a shorter listing link or paste its job description.",
+      );
     if (text?.trim())
       return {
         ...parsePostingText(
@@ -47,15 +52,13 @@ export const preview = action({
         ),
         enrichment: "unused",
       };
-    if (!url || !postingSource(url))
-      throw new ConvexError(
-        "This listing site is unsupported. Paste its job description instead.",
-      );
     let job: ImportedJob;
     try {
-      job = await readPublicJob(url);
-    } catch {
-      throw new ConvexError(unavailable);
+      job = await readPublicJob(url ?? "");
+    } catch (error) {
+      throw new ConvexError(
+        error instanceof ListingError ? error.message : unavailable,
+      );
     }
     const enrichment = await enrichPublicJob(job, {
       policy: process.env.JOB_IMPORT_GEMINI_POLICY,

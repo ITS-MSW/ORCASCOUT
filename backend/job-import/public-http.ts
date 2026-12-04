@@ -4,6 +4,7 @@ import type { LookupFunction } from "node:net";
 import ipaddr from "ipaddr.js";
 import { get } from "node:https";
 import type { IncomingMessage } from "node:http";
+import { ListingError } from "./errors";
 
 export function publicAddress(value: string) {
   if (!ipaddr.isValid(value) || value.includes("%")) return false;
@@ -46,10 +47,11 @@ export async function publicHop(
   href: string,
   accept: string,
   signal: AbortSignal,
+  request = get,
 ) {
   const url = new URL(href);
   const response = await new Promise<IncomingMessage>((resolve, reject) => {
-    get(
+    request(
       url,
       {
         agent: false,
@@ -68,6 +70,10 @@ export async function publicHop(
   });
   try {
     const { statusCode, headers } = response;
+    if (statusCode === 429)
+      throw new ListingError(
+        "The listing site is limiting requests. Try again later or paste the job description.",
+      );
     if (
       [301, 302, 303, 307, 308].includes(statusCode ?? 0) &&
       typeof headers.location === "string"
