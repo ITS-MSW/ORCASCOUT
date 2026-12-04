@@ -26,6 +26,8 @@ Exercise every route, light/dark/system modes, keyboard shortcuts inside and out
 
 ## Board, workspace navigation and commands
 
+Use a static purple ordered-dither texture behind the shared workspace. Keep it visible in exposed margins as the user scrolls or changes routes and themes. Place all controls and document previews above the texture. Check keyboard and pointer input, narrow layouts, reduced motion and both color schemes.
+
 - Use Devl Accounts CRM status treatments and motion for the seven application stages. Give each column a meaningful label and description. Keep drag, keyboard movement, reduced motion and access to every card.
 - Install Devl Liquid Segments for tab-style choices. Tab selection must keep route history, filters, accessible names and keyboard navigation working.
 - Open Profile from the trailing account control beside the theme switch on desktop and phone. Mark the account control active on Profile and Appearance. In Profile, keep the local clock and time readable beside the time-zone picker and stack the controls when space is limited.

@@ -376,6 +376,35 @@
   :root {
     --rail-space: 3rem;
     --gutter: clamp(0.5rem, 0.8vw, 0.875rem);
+    --workspace-dither-ink: var(--color-purple-600);
+  }
+
+  .dark {
+    --workspace-dither-ink: var(--color-purple-400);
+  }
+
+  #root {
+    isolation: isolate;
+  }
+
+  #root::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(135deg,
+      color-mix(in srgb, var(--workspace-dither-ink) 23%, transparent),
+      color-mix(in srgb, var(--workspace-dither-ink) 11%, transparent) 55%,
+      color-mix(in srgb, var(--workspace-dither-ink) 20%, transparent));
+    mask-image: url("./workspace-dither.svg");
+    mask-size: 16px 16px;
+  }
+
+  @media print, (forced-colors: active) {
+    #root::before {
+      display: none;
+    }
   }
 
   #root:has(.workspace-board) {
