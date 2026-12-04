@@ -281,59 +281,24 @@ function CvDetails({
             This version has no attached file.
           </p>
         ) : asset ? (
-          <div className="grid gap-4">
-            <dl className="grid grid-cols-2 gap-4 rounded-lg bg-muted/60 p-3 text-sm">
-              <div>
-                <dt className="text-xs text-muted-foreground">File type</dt>
-                <dd className="mt-1 font-medium">
-                  {asset.type === pdf
-                    ? "PDF document"
-                    : asset.type === docx
-                      ? "Word document (.docx)"
-                      : image && extension ? extension.toUpperCase() + " image" : "Unknown format"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">File size</dt>
-                <dd className="mt-1 font-medium tabular-nums">
-                  {fileSize(asset.bytes)}
-                </dd>
-              </div>
-            </dl>
-            <div className="flex flex-wrap gap-2">
-              {canOpen && (
-                <Button
-                  render={
-                    <a
-                      href={asset.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={asset.type === pdf ? "Open PDF in a new tab" : "Open image in a new tab"}
-                    />
-                  }
-                >
-                  {asset.type === pdf ? "Open PDF" : "Open image"} <ArrowUpRight aria-hidden />
-                </Button>
-              )}
-              <Button
-                variant={canOpen ? "outline" : "default"}
-                render={
-                  <a
-                    href={asset.url}
-                    download={asset.filename}
-                    aria-label={"Download " + asset.filename}
-                  />
-                }
-              >
-                <Download aria-hidden />
+          <dl className="grid grid-cols-2 gap-4 rounded-lg bg-muted/60 p-3 text-sm">
+            <div>
+              <dt className="text-xs text-muted-foreground">File type</dt>
+              <dd className="mt-1 font-medium">
                 {asset.type === pdf
-                  ? "Download PDF"
+                  ? "PDF document"
                   : asset.type === docx
-                    ? "Download Word document"
-                    : image ? "Download image" : "Download file"}
-              </Button>
+                    ? "Word document (.docx)"
+                    : image && extension ? extension.toUpperCase() + " image" : "Unknown format"}
+              </dd>
             </div>
-          </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">File size</dt>
+              <dd className="mt-1 font-medium tabular-nums">
+                {fileSize(asset.bytes)}
+              </dd>
+            </div>
+          </dl>
         ) : failed ? (
           <LibraryMessage
             retry={() => {
@@ -348,13 +313,25 @@ function CvDetails({
         )}
       </DialogPanel>
       <DialogFooter>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => edit("rename")}>
-            Rename version
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => edit("remove")}>
-            Delete version
-          </Button>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:items-center">
+          <Button variant="ghost" onClick={() => edit("remove")}>Delete</Button>
+          <Button variant="outline" onClick={() => edit("rename")}>Rename</Button>
+          {asset && (
+            <>
+              <span aria-hidden className="hidden sm:block sm:flex-1" />
+              <Button
+                variant={canOpen ? "outline" : "default"}
+                render={<a href={asset.url} download={asset.filename} aria-label={"Download " + asset.filename} />}
+              >
+                <Download aria-hidden /> Download
+              </Button>
+              {canOpen && (
+                <Button render={<a href={asset.url} target="_blank" rel="noopener noreferrer" aria-label={image ? "Open image in a new tab" : "Open PDF in a new tab"} />}>
+                  {image ? "Open image" : "Open PDF"} <ArrowUpRight aria-hidden />
+                </Button>
+              )}
+            </>
+          )}
         </div>
       </DialogFooter>
     </DialogPopup>
