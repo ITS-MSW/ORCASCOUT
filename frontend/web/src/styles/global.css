@@ -387,7 +387,7 @@
     content: "";
     position: absolute;
     inset: 0 0 auto;
-    height: clamp(5.5rem, 8.6vw, 8.25rem);
+    height: clamp(6.25rem, 9.8vw, 9.375rem);
     z-index: -1;
     pointer-events: none;
     background: var(--accent);
