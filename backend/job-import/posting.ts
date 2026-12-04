@@ -1,5 +1,7 @@
 import { Parser } from "htmlparser2";
 import { decodeHTML } from "entities";
+import { checkLinkedInPageUrl, readLinkedInPage } from "./linkedin";
+import type { postingSource } from "./source";
 import { arrangement, maxPostingLength, parsePostingText } from "./text";
 
 function object(value: unknown): Record<string, unknown> {
@@ -217,23 +219,49 @@ export function parseGreenhouse(data: unknown, id: string, listing: string) {
   return job;
 }
 
-export function parseJobPage(html: string, listing: string, lever = false) {
-  const page = readMarkup(html);
-  const matches = page.blocks.flatMap(findPostings);
+export function parseJobPage(
+  html: string,
+  source: NonNullable<ReturnType<typeof postingSource>>,
+) {
+  const { listing } = source;
+  const lever = source.kind === "lever";
+  const linkedIn =
+    source.kind === "linkedin"
+      ? readLinkedInPage(html, listing, source.id)
+      : null;
+  const page = readMarkup(linkedIn?.html ?? html);
+  const matches = (linkedIn?.blocks ?? page.blocks).flatMap(findPostings);
   if (matches.length > 1) throw new Error("Open a single job listing.");
   const item = matches[0];
+  if (linkedIn && item) {
+    if (typeof item.url === "string") checkLinkedInPageUrl(item.url, listing);
+    if (typeof item.validThrough === "string") {
+      const expiry = /^\d{4}-\d{2}-\d{2}$/.test(item.validThrough)
+        ? item.validThrough + "T23:59:59.999Z"
+        : item.validThrough;
+      if (Date.parse(expiry) < Date.now()) throw new Error("Listing expired.");
+    }
+  }
   const leverDetail = lever && page.posting;
-  if (!item && !leverDetail && !page.detail)
-    throw new Error("Listing unavailable.");
+  const detail = linkedIn
+    ? linkedIn.title && page.text
+      ? { title: field(linkedIn.title), text: page.text }
+      : undefined
+    : page.detail;
+  if (!item && !leverDetail && !detail) throw new Error("Listing unavailable.");
   const description =
     typeof item?.description === "string"
       ? readMarkup(item.description).text
       : "";
   const job = parsePostingText(
-    description || page.detail?.text || (leverDetail ? page.text : ""),
+    description || detail?.text || (leverDetail ? page.text : ""),
     listing,
   );
-  job.title ||= page.detail?.title ?? "";
+  job.title ||= detail?.title ?? "";
+  if (linkedIn) {
+    job.companyName = field(linkedIn.companyName) || job.companyName;
+    job.location = field(linkedIn.location) || job.location;
+  }
   if (item) {
     job.title = field(item.title) || job.title;
     job.companyName =

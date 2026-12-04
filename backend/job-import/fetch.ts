@@ -1,9 +1,7 @@
 import { publicHop } from "./public-http";
-import { postingSource } from "./source";
+import { postingSource, requirePostingSource } from "./source";
 import { parseGreenhouse, parseJobPage } from "./posting";
-
-export const unavailable =
-  "Could not read this listing. Paste its job description instead.";
+import { unavailable } from "./errors";
 
 export async function boundedText(response: Response, limit: number) {
   if (
@@ -35,12 +33,7 @@ export async function boundedText(response: Response, limit: number) {
 }
 
 export async function readPublicJob(raw: string, request = publicHop) {
-  const first = postingSource(raw);
-  if (!first)
-    throw new Error(
-      "This listing site is unsupported. Paste its job description instead.",
-    );
-  let source = first;
+  let source = requirePostingSource(raw);
   const signal = AbortSignal.timeout(8000);
   for (let hop = 0; hop <= 3; hop++) {
     const result = await request(
@@ -51,11 +44,19 @@ export async function readPublicJob(raw: string, request = publicHop) {
     if (result.text !== undefined) {
       return source.kind === "greenhouse"
         ? parseGreenhouse(JSON.parse(result.text), source.id, source.listing)
-        : parseJobPage(result.text, source.listing, source.kind === "lever");
+        : parseJobPage(result.text, source);
     }
     if (!result.redirect || hop === 3) break;
-    const next = postingSource(new URL(result.redirect, source.url).href);
+    const destination = new URL(result.redirect, source.url);
+    const next = postingSource(destination.href);
     if (!next) break;
+    if (
+      source.kind === "linkedin" &&
+      (next.kind !== "linkedin" ||
+        next.id !== source.id ||
+        !destination.pathname.startsWith("/jobs/view/"))
+    )
+      break;
     source = next;
   }
   throw new Error(unavailable);
