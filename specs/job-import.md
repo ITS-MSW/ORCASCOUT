@@ -21,6 +21,10 @@ Applicants retype listing details into Add a job. The legacy extractor required 
 
 ## Testing decisions
 
+- In Add a job, an Indeed employer Jobs tab, search result or shared link with a selected `jk` or `vjk` opens the same country's public `/viewjob?jk=<key>`. Keep that direct URL on import and on recovery by paste. Unselected results, conflicting keys and redirects to other jobs must never fill the draft.
+- Import a single available Indeed JobPosting or its visible job header and description. Prefer the listing header's location to places mentioned in its prose. If Indeed denies the request or presents a verification page, stop and ask the applicant to paste the job title, company, location and description. Distinguish a denied request from an expired or unselected job.
+- Check the Moroccan employer link with `jk=30e16dbdf2c0b201`. For access-denied and available responses, verify with fixtures. Paste ordinary French and English listing text, including title, employer, ratings, location and job-detail headings. Preserve the pasted text in Notes and leave ambiguous fields blank.
+
 - A LinkedIn search or collection link with one selected numeric `currentJobId` and a direct `/jobs/view/<id-or-slug-and-id>` link import the same job. Retain only the clean direct URL. Accept copied LinkedIn links up to 16,384 characters including tracking. Keep the existing limits for other sites and outgoing requests.
 - Request only the normal public job detail. Follow direct LinkedIn redirects for the same ID, including a numeric link redirected to a title slug. Reject ambiguous IDs, a different posting, expired or closed jobs, and access or sign-in pages. An explicit HTTP 429 offers a later retry or paste. An ambiguous search link asks for a direct job link or paste.
 - Verify both links in Add a job. Where the public page is available, compare the role, employer, location and description with that single posting. Exercise both JobPosting JSON-LD and LinkedIn's visible job header and description. Related roles, sign-in prompts and recommendation cards must stay out of the draft.
