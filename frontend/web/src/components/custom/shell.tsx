@@ -16,6 +16,7 @@ import { TooltipProvider } from "../ui/tooltip";
 
 export function Shell() {
   const setOutlet = useTopBar((state) => state.setOutlet);
+  const setHeadingOutlet = useTopBar((state) => state.setHeadingOutlet);
   const path = useLocation({ select: (l) => l.pathname });
   const { accountName, store } = useWorkspace();
   const activePage = path === "/appearance" ? "/profile" : path;
@@ -28,7 +29,7 @@ export function Shell() {
         ? "Welcome"
         : "Account");
   useEffect(() => {
-    document.title = title + " · OrcaScout";
+    document.title = title + " · Mitos";
   }, [title]);
   return (
     <>
@@ -36,28 +37,39 @@ export function Shell() {
         Skip to workspace
       </a>
       <header className="appbar">
-        <Link to="/" className="wordmark" aria-label="OrcaScout home">
-          <img src="/orca-mark.png" alt="" width="38" height="38" />
-          <span>OrcaScout</span>
+        <Link to="/" className="wordmark" aria-label="Mitos home">
+          <img
+            src="/brand/mitos-c-64.png"
+            srcSet="/brand/mitos-c-64.png 1.5x, /brand/mitos-c-mark.png 3x"
+            alt=""
+            width="38"
+            height="38"
+          />
+          <span>Mitos</span>
         </Link>
-        <div ref={setOutlet} className="topbar-actions" />
-        <ThemeToggle />
-        <Link
-          to={profileDestination.to}
-          title={profileDestination.label}
-          aria-label={
-            accountName ? `Profile · ${accountName}` : profileDestination.label
-          }
-          aria-current={path === "/appearance" ? "location" : undefined}
-          activeProps={{ "aria-current": "page" }}
-          className={buttonVariants({
-            variant:
-              activePage === profileDestination.to ? "secondary" : "ghost",
-            size: "icon",
-          })}
-        >
-          <profileDestination.icon size={16} aria-hidden />
-        </Link>
+        <div ref={setHeadingOutlet} className="topbar-heading" />
+        <div className="topbar-tools">
+          <div ref={setOutlet} className="topbar-actions" />
+          <div className="topbar-account">
+            <ThemeToggle />
+            <Link
+              to={profileDestination.to}
+              title={profileDestination.label}
+              aria-label={
+                accountName ? `Profile · ${accountName}` : profileDestination.label
+              }
+              aria-current={path === "/appearance" ? "location" : undefined}
+              activeProps={{ "aria-current": "page" }}
+              className={buttonVariants({
+                variant:
+                  activePage === profileDestination.to ? "secondary" : "ghost",
+                size: "icon",
+              })}
+            >
+              <profileDestination.icon size={16} aria-hidden />
+            </Link>
+          </div>
+        </div>
       </header>
       <TooltipProvider>
         <nav className="rail" aria-label="Workspace navigation">

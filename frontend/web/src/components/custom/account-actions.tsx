@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useWorkspace } from "../../lib/workspace";
+import { PageHeading } from "./page-heading";
 import { Button } from "../ui/button";
 export function AccountActions() {
   const w = useWorkspace();
@@ -31,10 +32,9 @@ export function AccountActions() {
 export function SignInPanel() {
   const { signIn, authMessage } = useWorkspace();
   return (
-    <section className="panel">
-      <h1>Sign in to OrcaScout</h1>
-      {!signIn && <p>{authMessage}</p>}
-      <AccountActions />
-    </section>
+    <>
+      <PageHeading title="Sign in to Mitos" action={<AccountActions />} />
+      {!signIn && <p className="panel">{authMessage}</p>}
+    </>
   );
 }
