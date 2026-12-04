@@ -22,6 +22,8 @@ The workspace uses [Devl global stylesheet](https://github.com/sean-brydon/devl.
 
 OrcaScout installs [Coss UI](https://coss.com/ui/docs) from its official registry at `https://coss.com/ui/r/{name}.json`. Source imports resolve to `@/components/ui` and the shadcn class merger at `@/lib/utils`. The design check verifies those resolved sources. Stock Coss input-group forwards pointer focus from an addon to its input, and its spinner announces loading on an SVG. The two file-specific lint exceptions preserve those upstream behaviors.
 
+The workspace dock uses the [Coss Tooltip](https://coss.com/ui/r/tooltip.json). Its trigger renders the existing navigation link or launcher button, and its popup follows the dock orientation.
+
 The directory, CV and template screens compose Coss fields, dialogs and buttons around the existing account operations. Base UI supplies keyboard selection and focus management. Sonner reports completed actions and failures. The next-themes provider retains the saved preference under `orcascout.theme`. Zustand holds the current top-bar outlet in memory; page actions unmount with their routes.
 
 Vite uses React DOM by default. With TanStack Redact 0.3.1, opening the job dialog with the stock Select raised a DOM reconciliation error. The same dialog opens under React DOM, accepts keyboard selection and closes with Escape. The optional `build:redact` script remains available for compatibility checks. Browser history deployments need an index.html fallback for app routes.

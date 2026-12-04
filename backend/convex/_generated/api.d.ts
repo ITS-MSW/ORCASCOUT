@@ -13,6 +13,7 @@ import type * as aiUsage from "../aiUsage.js";
 import type * as companies from "../companies.js";
 import type * as contacts from "../contacts.js";
 import type * as cvs from "../cvs.js";
+import type * as jobImport from "../jobImport.js";
 import type * as jobs from "../jobs.js";
 import type * as templates from "../templates.js";
 import type * as users from "../users.js";
@@ -29,6 +30,7 @@ declare const fullApi: ApiFromModules<{
   companies: typeof companies;
   contacts: typeof contacts;
   cvs: typeof cvs;
+  jobImport: typeof jobImport;
   jobs: typeof jobs;
   templates: typeof templates;
   users: typeof users;

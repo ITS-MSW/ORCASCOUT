@@ -14,15 +14,15 @@ const keys = {
 };
 const cvAssets = import.meta.glob<string>("./cv-samples/*", { eager: true, query: "?url", import: "default" });
 const cvNames: Record<string, string> = {
-  "product-design": "Product design portfolio CV", accessibility: "Accessibility specialist CV",
-  research: "User research CV", engineering: "Frontend engineering CV", operations: "Design operations CV", content: "Content design CV",
+  "product-design": "Product design portfolio resume", accessibility: "Accessibility specialist resume",
+  research: "User research resume", engineering: "Frontend engineering resume", operations: "Design operations resume", content: "Content design resume",
 };
 
 async function seedCvs(upgrading: boolean) {
   const existing = new Set((await browserCvs.list()).map(row => row.id));
   if (!upgrading && !existing.has("cv-sam-vale")) {
     const file = new File([sampleCv], "sam-vale-cv.pdf", { type: "application/pdf" });
-    await browserCvs.add(file, "Product design CV", { id: "cv-sam-vale", createdAt });
+    await browserCvs.add(file, "Product design resume", { id: "cv-sam-vale", createdAt });
   }
   if (scenario === "starting-out") return;
   for (const [index, [path, url]] of Object.entries(cvAssets).entries()) {
@@ -31,7 +31,7 @@ async function seedCvs(upgrading: boolean) {
     const id = "pipeline-cv-" + stem;
     if (existing.has(id)) continue;
     const response = await fetch(url);
-    if (!response.ok) throw new Error("Could not load the example CV.");
+    if (!response.ok) throw new Error("Could not load the example resume.");
     const type = extension === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     const file = new File([await response.blob()], filename, { type });
     await browserCvs.add(file, cvNames[stem], { id, createdAt: createdAt - (index + 1) * 86_400_000 });
@@ -55,7 +55,7 @@ async function seedLocalCvs() {
       const dot = filename.lastIndexOf(".");
       const extension = filename.slice(dot + 1).toLowerCase();
       const response = await fetch(url);
-      if (!response.ok) throw new Error("Could not load the local CV sample.");
+      if (!response.ok) throw new Error("Could not load the local resume sample.");
       const file = new File([await response.blob()], filename, { type: cvMime(extension) });
       const name = filename.slice(0, dot) + " (" + extension.toUpperCase() + ")";
       await browserCvs.add(file, name, { id, createdAt: timestamp - index });

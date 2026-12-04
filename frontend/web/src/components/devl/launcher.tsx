@@ -20,6 +20,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
+import { DockTooltip } from "../custom/dock-tooltip";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 
@@ -573,21 +574,22 @@ export function Launcher({
         </div>,
         document.body,
       )}
-      <motion.button
-        className="flex size-8 cursor-pointer items-center justify-center text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label="Open command launcher"
-        aria-expanded={open}
-        title={`${triggerLabel} (${isMac ? "⌘" : "Ctrl+"}K)`}
-        aria-keyshortcuts="Meta+K Control+K"
-        key="trigger"
-        onClick={() => (open ? close() : show())}
-        ref={triggerRef}
-        animate={{ borderRadius: radius * 1.2 }}
-        transition={spring}
-        type="button"
-      >
-        <SearchIcon className="size-4 shrink-0" />
-      </motion.button>
+      <DockTooltip label={`${triggerLabel} (${isMac ? "⌘" : "Ctrl+"}K)`}>
+        <motion.button
+          className="flex size-8 cursor-pointer items-center justify-center text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label="Open command launcher"
+          aria-expanded={open}
+          aria-keyshortcuts="Meta+K Control+K"
+          key="trigger"
+          onClick={() => (open ? close() : show())}
+          ref={triggerRef}
+          animate={{ borderRadius: radius * 1.2 }}
+          transition={spring}
+          type="button"
+        >
+          <SearchIcon className="size-4 shrink-0" />
+        </motion.button>
+      </DockTooltip>
     </div>
   );
 }
