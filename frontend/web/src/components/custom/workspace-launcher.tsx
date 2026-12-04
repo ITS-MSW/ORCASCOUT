@@ -51,6 +51,7 @@ export function WorkspaceLauncher() {
     ...destinations.map(({ to, label, icon: Icon }) => ({
       id: to,
       label,
+      keywords: to === "/resume" ? ["cv", "cvs"] : undefined,
       group: "Navigation",
       icon: <Icon />,
       done: "Opened " + label,
