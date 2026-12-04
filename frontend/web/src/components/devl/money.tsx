@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { stages, stageName, type Job } from "../../data/jobs";
+import { activityDays, applicationActivity } from "../../data/application-activity";
 import {
   Select,
   SelectItem,
@@ -23,12 +24,7 @@ const options = [
   ...stages.map((value) => ({ value, label: stageName(value) })),
 ];
 
-function dateKey(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
+const shortDate = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
 export function ApplicationOverview({ jobs }: { jobs: Job[] }) {
   const [stage, setStage] = useState("all");
@@ -42,17 +38,7 @@ export function ApplicationOverview({ jobs }: { jobs: Job[] }) {
     );
     return () => window.clearTimeout(timer);
   }, [today]);
-  const counts = new Map<string, number>();
-  for (const job of jobs) {
-    if (stage !== "all" && job.status !== stage) continue;
-    const key = dateKey(new Date(job.createdAt));
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  const series = Array.from({ length: 30 }, (_, index) => {
-    const day = new Date(today);
-    day.setDate(day.getDate() - 29 + index);
-    return counts.get(dateKey(day)) ?? 0;
-  });
+  const days = applicationActivity(jobs, stage, today);
   return (
     <section
       aria-label="Application activity"
@@ -87,30 +73,26 @@ export function ApplicationOverview({ jobs }: { jobs: Job[] }) {
         <div className="mt-3 flex flex-col items-start gap-0.5 px-4 @lg:px-5">
           <NumberFlow
             className="text-5xl leading-none font-semibold tracking-tight tabular-nums @lg:text-6xl"
-            value={series.reduce((a, b) => a + b, 0)}
+            value={days.reduce((total, day) => total + day.count, 0)}
           />
           <p className="text-sm text-accent-foreground">
-            Added in the last 30 days
+            Added in the last {activityDays} days
           </p>
         </div>
-        <BalanceChart series={series} today={dateKey(today)} />
+        <BalanceChart days={days} />
       </div>
       <details className="px-3 py-2 text-sm text-muted-foreground @lg:px-4">
         <summary className="cursor-pointer">Daily counts</summary>
         <table className="mt-2 w-full text-start tabular-nums">
           <tbody>
-            {series.map((count, index) => {
-              const date = new Date(today);
-              date.setDate(date.getDate() - 29 + index);
-              return (
-                <tr key={index}>
+            {days.map(({ date, count }) => (
+                <tr key={date.getTime()}>
                   <th scope="row" className="text-start font-normal">
                     {date.toLocaleDateString()}
                   </th>
                   <td className="text-end">{count}</td>
                 </tr>
-              );
-            })}
+            ))}
           </tbody>
         </table>
       </details>
@@ -118,7 +100,8 @@ export function ApplicationOverview({ jobs }: { jobs: Job[] }) {
   );
 }
 
-function BalanceChart({ series, today }: { series: number[]; today: string }) {
+function BalanceChart({ days }: { days: ReturnType<typeof applicationActivity> }) {
+  const series = days.map((day) => day.count);
   const reduce = useReducedMotion();
   const gid = `bal-${useId().replace(/:/g, "")}`;
   const [hover, setHover] = useState<number | null>(null);
@@ -148,21 +131,19 @@ function BalanceChart({ series, today }: { series: number[]; today: string }) {
     );
     setHover(Math.max(0, Math.min(series.length - 1, i)));
   };
-  const dateFor = (i: number) => {
-    const d = new Date(`${today}T12:00:00`);
-    d.setDate(d.getDate() - (series.length - 1 - i));
-    return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  };
+  const dateFor = (i: number) => shortDate.format(days[i].date);
   const morph = reduce ? { duration: 0 } : { duration: 0.45, ease: easeOut };
   const hi = hover ?? null;
 
   return (
     <div className="relative mx-3 mt-3 h-32 overflow-hidden text-accent-foreground @lg:h-36">
       <svg
-        aria-label="Applications added over the last 30 days"
+        aria-label={`Applications added over the last ${activityDays} days`}
         className="absolute inset-0 size-full touch-pan-y overflow-visible"
         onPointerLeave={() => setHover(null)}
         onPointerMove={onMove}
+        onPointerDown={onMove}
+        onPointerCancel={() => setHover(null)}
         preserveAspectRatio="none"
         role="img"
         viewBox={`0 0 ${W} ${H}`}
@@ -208,7 +189,9 @@ function BalanceChart({ series, today }: { series: number[]; today: string }) {
         className="pointer-events-none absolute inset-x-2 bottom-2 flex justify-between text-[11px] text-accent-foreground/80 tabular-nums"
       >
         <span>{dateFor(0)}</span>
-        <span>{dateFor(Math.floor((series.length - 1) / 2))}</span>
+        <span className="hidden @lg:inline">{dateFor(Math.round((series.length - 1) / 4))}</span>
+        <span>{dateFor(Math.round((series.length - 1) / 2))}</span>
+        <span className="hidden @lg:inline">{dateFor(Math.round((series.length - 1) * 3 / 4))}</span>
         <span>Today</span>
       </div>
       {hi !== null && (
