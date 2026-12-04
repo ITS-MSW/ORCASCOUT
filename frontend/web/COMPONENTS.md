@@ -13,6 +13,7 @@ The Jobs, Profile, Appearance and Dashboard screens use [Devl registry source](h
 | [Issue tracker](https://devl.dev/r/issue-tracker.json) | A list over the same applications and job editor | `d00182a88f994e5ef84465763da552a7fb42d0ddd1e387b97481e362e59abf8e` |
 | [Appearance settings](https://devl.dev/r/appearance-settings.json) | Theme previews and workspace text size | `65dd0517843d1b1470c9bffcf992d21b3c4ac02954cd7abe12dd0afa775bc5fa` |
 | [Profile settings](https://devl.dev/r/profile-settings.json) | Account fields, edit indicators and timezone clock | `746dba301b900574b41e700f5b002a6d3a6e139c66fd3c5961bae5ae80d41f4c` |
+| [Sign-in card](https://devl.dev/r/sign-in-card.json) | Sign-in and signup cards, password reveal, method switch and verification transitions. Clerk handles authentication and email codes. | `bb94d4678e3863658af10eaabb4f9d784d5048b9296e8a377cda901726ca6d60` |
 | [Money](https://devl.dev/r/money.json) | Dashboard activity chart with application counts, dates and stage filter | `22bbbd489585a31d0f735c3c9d6fc21dd509422f20bad6739eee09656c208983` |
 
 The previous board used the [BoardUI project-board template](https://github.com/Imfa-Solutions/boardui/tree/065ad9a2d1dad61b15fbbb29f72f7c9d8ba7caf7/components/application/project-board) under separate publishing permission for OrcaScout. [BoardUI license](https://www.boardui.com/license).

@@ -3,7 +3,7 @@ import { lazy, Suspense } from "react";
 import { WorkspaceProviders } from "./lib/workspace-providers";
 import { createRoot } from "react-dom/client";
 import { App } from "./app";
-import { guest, local } from "./data/jobs";
+import { local } from "./data/jobs";
 import { mirageEnabled } from "./lib/browser-workspace";
 import "./styles/global.css";
 
@@ -20,10 +20,10 @@ async function start() {
   if (import.meta.env.DEV && mirageEnabled) {
     const { prepareMirage } = await import("./dev/mirage/start");
     await prepareMirage();
-    workspace = <App account={{ store: local, accountName: "Sam Vale" }} />;
+    workspace = <App account={{ store: local, accountName: "Sam Vale", authMessage: "Account sign-in is unavailable in this workspace." }} />;
   } else if (accountEnabled) {
     workspace = (
-      <Suspense fallback={<App account={{ store: guest, authMessage: "Signing in…" }} />}>
+      <Suspense fallback={<output>Loading account…</output>}>
         <AccountApp />
       </Suspense>
     );

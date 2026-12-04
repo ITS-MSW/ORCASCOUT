@@ -4,8 +4,6 @@ import { RouterProvider } from "@tanstack/react-router";
 import { queryClient, router } from "./lib/router";
 import { WorkspaceContext, type Workspace } from "./lib/workspace";
 import { guest, local } from "./data/jobs";
-import { ThemeToggle } from "./components/custom/theme-toggle";
-import { SignInPanel } from "./components/custom/account-actions";
 
 export function App({ account }: { account?: Partial<Workspace> }) {
   const store = account?.store ?? guest;
@@ -32,22 +30,11 @@ export function App({ account }: { account?: Partial<Workspace> }) {
       value={{ authMessage: "Sign-in is unavailable.", ...account, store }}
     >
       <QueryClientProvider client={queryClient}>
-        {store === guest ? (
-          <>
-            <header className="appbar justify-end">
-              <ThemeToggle />
-            </header>
-            <main className="workspace">
-              <SignInPanel />
-            </main>
-          </>
-        ) : (
-          <RouterProvider
-            key={store.scope}
-            router={router}
-            context={{ queryClient, store }}
-          />
-        )}
+        <RouterProvider
+          key={store.scope}
+          router={router}
+          context={{ queryClient, store }}
+        />
       </QueryClientProvider>
     </WorkspaceContext.Provider>
   );

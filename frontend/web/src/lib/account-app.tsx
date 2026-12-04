@@ -1,5 +1,15 @@
 import { Component, useMemo, type ReactNode } from "react";
-import { ClerkProvider, useAuth, useClerk, useUser } from "@clerk/react";
+import {
+  ClerkProvider,
+  ClerkLoaded,
+  ClerkLoading,
+  ClerkFailed,
+  RedirectToTasks,
+  useAuth,
+  useClerk,
+  useUser,
+} from "@clerk/react";
+import { ClerkEntry } from "./clerk-entry";
 import { accountStore, guest } from "../data/jobs";
 import { App } from "../app";
 function Connected() {
@@ -16,15 +26,19 @@ function Connected() {
       return clerk.session?.id === sessionId ? token : null;
     });
   }, [clerk, isLoaded, isSignedIn, sessionId]);
+  if (!isLoaded) return <output>Loading account…</output>;
+  if (clerk.session?.currentTask && location.pathname !== "/sso-callback")
+    return <RedirectToTasks redirectUrl="/jobs" />;
   return (
     <App
       account={{
         store,
+        authEntry: ClerkEntry,
         accountName: user?.fullName ?? user?.primaryEmailAddress?.emailAddress,
-        authMessage: isLoaded ? "Sign in to your account." : "Signing in…",
+        authMessage: "Sign in to your account.",
         signIn:
-          isLoaded && !isSignedIn
-            ? () => clerk.openSignIn({ fallbackRedirectUrl: "/jobs" })
+          !isSignedIn
+            ? () => window.location.assign("/sign-in")
             : undefined,
         signOut: isSignedIn
           ? () => clerk.signOut({ redirectUrl: "/" })
@@ -42,25 +56,25 @@ class AuthBoundary extends Component<
     return { failed: true };
   }
   render() {
-    return this.state.failed ? (
-      <App
-        account={{
-          store: guest,
-          authMessage: "Sign-in is unavailable. Reload to try again.",
-        }}
-      />
-    ) : (
-      this.props.children
-    );
+    return this.state.failed ? <UnavailableAccount /> : this.props.children;
   }
 }
+
+function UnavailableAccount() {
+  return <App account={{ store: guest, authMessage: "Sign-in is unavailable. Reload to try again." }} />;
+}
+
 export default function AccountApp() {
   return (
     <AuthBoundary>
       <ClerkProvider
         publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}
+        signInForceRedirectUrl="/jobs"
+        signUpForceRedirectUrl="/jobs"
       >
-        <Connected />
+        <ClerkLoading><output>Loading account…</output></ClerkLoading>
+        <ClerkFailed><UnavailableAccount /></ClerkFailed>
+        <ClerkLoaded><Connected /></ClerkLoaded>
       </ClerkProvider>
     </AuthBoundary>
   );

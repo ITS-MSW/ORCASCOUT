@@ -4,7 +4,7 @@ The [UI stack spec](specs/ui-stack.md) defines the current components and screen
 
 ## What exists
 
-In the v2 review workspace, the dashboard, application board, directory, CVs, templates and profile now have working manual flows. Browser verification used fictional Mirage records, including job stage changes, directory links, file downloads, template edits and profile persistence. Real account sign-in, cloud file storage and deployment still require verification. The baseline inventory below describes the original app.
+In the v2 review workspace, the dashboard, application board, directory, CVs, templates and profile now have working manual flows. Browser verification used fictional Mirage records, including job stage changes, directory links, file downloads, template edits and profile persistence. Real account sign-in, cloud file storage and deployment still require verification. The v2 sign-in and signup pages use the Devl card for password and email-code flows, email-code recovery, and Google and LinkedIn sign-in. Additional account requirements continue in Clerk. The baseline inventory below describes the original app.
 
 The fresh checkout starts at `c6b790c92913ffe83755c4e066c6cbe6c35bde19` (v1.2 changelog). The older sibling checkout is one commit ahead, at `81fdcad96c0c1cb17f2ff5ae3d3449fb31fa1bd8` on local `v1.3`, with additional uncommitted work. Evidence paths below refer to the original source tree at the stated revision. Use `git show <revision>:<path>` after the workspace move.
 

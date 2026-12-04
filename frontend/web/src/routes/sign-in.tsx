@@ -1,8 +1,14 @@
-import { createFileRoute, Navigate } from "@tanstack/react-router";
-import { SignInPanel } from "../components/custom/account-actions";
-import { useWorkspace } from "../lib/workspace";
-export const Route = createFileRoute("/sign-in")({ component: SignIn });
-function SignIn() {
-  const { store } = useWorkspace();
-  return store.client ? <Navigate to="/jobs" replace /> : <SignInPanel />;
+import { createFileRoute } from "@tanstack/react-router";
+import { AuthEntry } from "../components/custom/auth-entry";
+
+export const Route = createFileRoute("/sign-in")({
+  validateSearch: (search): { continuation?: boolean } => ({
+    continuation: search.continuation === true || undefined,
+  }),
+  component: Entry,
+});
+
+function Entry() {
+  const { continuation } = Route.useSearch();
+  return <AuthEntry mode="sign-in" continuation={continuation} />;
 }
