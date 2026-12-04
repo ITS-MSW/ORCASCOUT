@@ -3,6 +3,7 @@ import { browserCvs } from "../../data/cv-files";
 import { createdAt, directory, jobs, profile, templates } from "./fixtures";
 import sampleCv from "./sample-cv.pdf?raw";
 import { applications, companies, contacts, outreachTemplates } from "./pipeline-fixtures";
+import { logoCompanies, logoContact, logoJobs } from "./logo-fixtures";
 import type { Directory } from "../../data/directory";
 
 const keys = {
@@ -58,6 +59,18 @@ function seedWorkspace(upgrading: boolean) {
   if (!upgrading && !localStorage.getItem(keys.profile)) localStorage.setItem(keys.profile, JSON.stringify(profile));
 }
 
+function seedCompanyLogos() {
+  const stored = JSON.parse(localStorage.getItem(keys.directory) ?? '{"contacts":[],"companies":[]}') as Directory;
+  const storedJobs = JSON.parse(localStorage.getItem(keys.jobs) ?? "[]") as typeof jobs;
+  const existingJobs = new Set(storedJobs.map(job => job.id));
+  const additions = logoJobs.filter(job => !existingJobs.has(job.id));
+  localStorage.setItem(keys.directory, JSON.stringify({
+    companies: appendMissing(stored.companies, logoCompanies),
+    contacts: appendMissing(stored.contacts, [logoContact]),
+  }));
+  localStorage.setItem(keys.jobs, JSON.stringify([...additions, ...storedJobs]));
+}
+
 async function reset() {
   const db = indexedDB.deleteDatabase(browserKey("orcascout-cv-library"));
   await new Promise<void>((resolve, reject) => {
@@ -78,10 +91,11 @@ export async function prepareMirage() {
   }
   const initialized = browserKey("initialized");
   const version = localStorage.getItem(initialized);
-  if (version === "2") return;
-  if (scenario !== "empty") {
+  if (version === "3") return;
+  if (version !== "2" && scenario !== "empty") {
     await seedCvs(version === "1");
     seedWorkspace(version === "1");
   }
-  localStorage.setItem(initialized, "2");
+  if (scenario !== "empty" && scenario !== "starting-out") seedCompanyLogos();
+  localStorage.setItem(initialized, "3");
 }
