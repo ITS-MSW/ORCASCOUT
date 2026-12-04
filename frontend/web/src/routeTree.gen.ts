@@ -16,6 +16,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as EmailsRouteImport } from './routes/emails'
 import { Route as JobsRouteImport } from './routes/jobs'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as ResumeRouteImport } from './routes/resume'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SsoCallbackRouteImport } from './routes/sso-callback'
@@ -56,6 +57,11 @@ const ProfileRoute = ProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResumeRoute = ResumeRouteImport.update({
+  id: '/resume',
+  path: '/resume',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/emails': typeof EmailsRoute
   '/jobs': typeof JobsRoute
   '/profile': typeof ProfileRoute
+  '/resume': typeof ResumeRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/sso-callback': typeof SsoCallbackRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/emails': typeof EmailsRoute
   '/jobs': typeof JobsRoute
   '/profile': typeof ProfileRoute
+  '/resume': typeof ResumeRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/sso-callback': typeof SsoCallbackRoute
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/emails': typeof EmailsRoute
   '/jobs': typeof JobsRoute
   '/profile': typeof ProfileRoute
+  '/resume': typeof ResumeRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/sso-callback': typeof SsoCallbackRoute
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/emails'
     | '/jobs'
     | '/profile'
+    | '/resume'
     | '/sign-in'
     | '/sign-up'
     | '/sso-callback'
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
     | '/emails'
     | '/jobs'
     | '/profile'
+    | '/resume'
     | '/sign-in'
     | '/sign-up'
     | '/sso-callback'
@@ -153,6 +164,7 @@ export interface FileRouteTypes {
     | '/emails'
     | '/jobs'
     | '/profile'
+    | '/resume'
     | '/sign-in'
     | '/sign-up'
     | '/sso-callback'
@@ -167,6 +179,7 @@ export interface RootRouteChildren {
   EmailsRoute: typeof EmailsRoute
   JobsRoute: typeof JobsRoute
   ProfileRoute: typeof ProfileRoute
+  ResumeRoute: typeof ResumeRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   SsoCallbackRoute: typeof SsoCallbackRoute
@@ -224,6 +237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/resume': {
+      id: '/resume'
+      path: '/resume'
+      fullPath: '/resume'
+      preLoaderRoute: typeof ResumeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in': {
       id: '/sign-in'
       path: '/sign-in'
@@ -263,6 +283,7 @@ const rootRouteChildren: RootRouteChildren = {
   EmailsRoute: EmailsRoute,
   JobsRoute: JobsRoute,
   ProfileRoute: ProfileRoute,
+  ResumeRoute: ResumeRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   SsoCallbackRoute: SsoCallbackRoute,

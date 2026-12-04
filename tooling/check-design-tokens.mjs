@@ -67,7 +67,8 @@ const stockPrimitives = {
   "slider.tsx": "debce47033487a33d7e73b1574816bdea3f15773c1c8d6e013769783f10fdb48",
   "spinner.tsx": "b04f8a7c117104280360491cf91f1a7cdea0f275fbe4382f0e61b68ccfb49435",
   "switch.tsx": "c487a6c84aa81ab63ea3e59f75253dfb923e23131672f1a08672fb9d56f3588e",
-  "textarea.tsx": "35909c438247cb3da54bf96324c9ed5d2e225a28af2e73fbba71c869b09f4df4"
+  "textarea.tsx": "35909c438247cb3da54bf96324c9ed5d2e225a28af2e73fbba71c869b09f4df4",
+  "tooltip.tsx": "a9907430b86087e786b64c4ccae5c5b168b7dfa8ca5b2f1ae34f33ad40f7a023"
 };
 
 async function scan(directory) {

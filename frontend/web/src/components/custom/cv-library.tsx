@@ -111,7 +111,7 @@ function CvEditor({
     onSuccess: async () => {
       deleted.current = remove;
       toast.success(
-        remove ? "CV deleted." : rename ? "CV renamed." : "CV uploaded.",
+        remove ? "Resume deleted." : rename ? "Resume renamed." : "Resume uploaded.",
       );
       await cache.invalidateQueries({ queryKey: cvsOptions(store).queryKey });
       close();
@@ -136,10 +136,10 @@ function CvEditor({
     <LibraryDialog
       title={
         remove
-          ? "Delete CV version?"
+          ? "Delete resume version?"
           : rename
-            ? "Rename CV version"
-            : "Upload CV"
+            ? "Rename resume version"
+            : "Upload resume"
       }
       submit={() => {
         if (!remove && !name.trim()) {
@@ -178,7 +178,7 @@ function CvEditor({
         <>
           {!rename && (
             <Field>
-              <FieldLabel htmlFor={fileInputId}>CV file</FieldLabel>
+              <FieldLabel htmlFor={fileInputId}>Resume file</FieldLabel>
               <Input
                 id={fileInputId}
                 type="file"
@@ -347,30 +347,30 @@ function CvList({ store }: { store: BoardStore }) {
       }}
     >
       <PageHeading
-        title="CVs"
+        title="Resume"
         action={
           <DialogTrigger
             id="upload-cv"
             render={<Button />}
             onClick={() => setOperation({ kind: "upload" })}
           >
-            <Upload aria-hidden /> Upload CV
+            <Upload aria-hidden /> Upload resume
           </DialogTrigger>
         }
       />
       {query.isPending ? (
-        <LibraryMessage>Loading CVs…</LibraryMessage>
+        <LibraryMessage>Loading resumes…</LibraryMessage>
       ) : query.isError ? (
         <LibraryMessage retry={() => void query.refetch()}>
-          Could not load your CVs.
+          Could not load your resumes.
         </LibraryMessage>
       ) : query.data.length === 0 ? (
         <div className="flex w-full items-center gap-3 rounded-xl border bg-card p-5">
           <DocumentIcon />
           <div>
-            <h2 className="text-sm font-semibold">No CVs yet</h2>
+            <h2 className="text-sm font-semibold">No resumes yet</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Use Upload CV to add a PDF, image or Word document.
+              Use Upload resume to add a PDF, image or Word document.
             </p>
           </div>
         </div>
