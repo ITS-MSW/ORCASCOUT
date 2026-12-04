@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { ConvexError } from "convex/values";
 import { maxPostingLength } from "@orcascout/backend/job-import-text";
+import { postingSource } from "@orcascout/backend/job-import-source";
 import { previewJob, type JobPreview } from "../../data/job-import";
 import type { Job } from "../../data/jobs";
 import { useWorkspace } from "../../lib/workspace";
@@ -95,6 +96,8 @@ export function JobForm({
     };
     setDraft((current) => {
       const next = { ...current };
+      if (!paste && postingSource(result.url)?.kind === "linkedin")
+        next.url = result.url;
       for (const key of Object.keys(updated) as (keyof typeof updated)[]) {
         if (!edited.current.has(key)) next[key] = updated[key];
       }
