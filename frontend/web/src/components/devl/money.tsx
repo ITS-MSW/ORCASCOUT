@@ -56,39 +56,46 @@ export function ApplicationOverview({ jobs }: { jobs: Job[] }) {
   return (
     <section
       aria-label="Application activity"
-      className="@container my-4 overflow-hidden rounded-2xl border bg-card py-4 shadow-xs/5"
+      className="@container min-w-0 overflow-hidden rounded-3xl border bg-card p-1.5"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4 px-4 @lg:px-5">
-        <div className="flex flex-col gap-1.5">
-          <h2 className="text-sm font-medium">
-            Applications added in the last 30 days
+      <div className="rounded-[1.125rem] bg-accent pt-4 @lg:pt-5 dark:bg-accent/45">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 px-4 @lg:px-5">
+          <h2 className="text-base font-semibold tracking-tight @lg:text-lg">
+            Application activity
           </h2>
+          <div className="w-36 max-w-full">
+            <Select
+              items={options}
+              value={stage}
+              onValueChange={(value) => {
+                if (value) setStage(value);
+              }}
+            >
+              <SelectTrigger aria-label="Chart stage">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPopup>
+                {options.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+          </div>
+        </div>
+        <div className="mt-3 flex flex-col items-start gap-0.5 px-4 @lg:px-5">
           <NumberFlow
-            className="font-semibold text-[2.5rem] tracking-tight @lg:text-5xl"
+            className="text-5xl leading-none font-semibold tracking-tight tabular-nums @lg:text-6xl"
             value={series.reduce((a, b) => a + b, 0)}
           />
+          <p className="text-sm text-accent-foreground">
+            Added in the last 30 days
+          </p>
         </div>
-        <Select
-          items={options}
-          value={stage}
-          onValueChange={(value) => {
-            if (value) setStage(value);
-          }}
-        >
-          <SelectTrigger aria-label="Chart stage">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectPopup>
-            {options.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectPopup>
-        </Select>
+        <BalanceChart series={series} today={dateKey(today)} />
       </div>
-      <BalanceChart series={series} today={dateKey(today)} />
-      <details className="mx-4 text-xs text-muted-foreground @lg:mx-5">
+      <details className="px-3 py-2 text-sm text-muted-foreground @lg:px-4">
         <summary className="cursor-pointer">Daily counts</summary>
         <table className="mt-2 w-full text-start tabular-nums">
           <tbody>
@@ -150,7 +157,7 @@ function BalanceChart({ series, today }: { series: number[]; today: string }) {
   const hi = hover ?? null;
 
   return (
-    <div className="relative mt-4 h-36 text-foreground">
+    <div className="relative mx-3 mt-3 h-32 overflow-hidden text-accent-foreground @lg:h-36">
       <svg
         aria-label="Applications added over the last 30 days"
         className="absolute inset-0 size-full touch-pan-y overflow-visible"
@@ -198,7 +205,7 @@ function BalanceChart({ series, today }: { series: number[]; today: string }) {
       </svg>
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-4 bottom-2 flex justify-between text-[11px] text-muted-foreground tabular-nums @lg:inset-x-5"
+        className="pointer-events-none absolute inset-x-2 bottom-2 flex justify-between text-[11px] text-accent-foreground/80 tabular-nums"
       >
         <span>{dateFor(0)}</span>
         <span>{dateFor(Math.floor((series.length - 1) / 2))}</span>
