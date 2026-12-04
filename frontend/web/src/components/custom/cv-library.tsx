@@ -1,3 +1,10 @@
+import {
+  ArrowUpRight,
+  Download,
+  FileText,
+  Paperclip,
+  Upload,
+} from "@keyline-icons/react/duotone";
 import { toast } from "sonner";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -21,6 +28,7 @@ import {
 import type { CvVersion } from "../../data/cv-files";
 import { useWorkspace } from "../../lib/workspace";
 import { Button } from "../ui/button";
+import { Field, FieldDescription, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
 import {
   Dialog,
@@ -36,6 +44,36 @@ import { LibraryDialog, LibraryField, LibraryMessage } from "./library-fields";
 
 type Operation =
   { kind: "upload" } | { kind: "rename" | "remove" | "open"; cv: CvVersion };
+
+const uploadDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const sizeNumber = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 1,
+});
+
+function fileSize(bytes: number) {
+  if (bytes < 1024) return bytes === 1 ? "1 byte" : bytes + " bytes";
+  if (bytes < 1024 * 1024) return sizeNumber.format(bytes / 1024) + " KiB";
+  return sizeNumber.format(bytes / (1024 * 1024)) + " MiB";
+}
+
+function DocumentIcon() {
+  return (
+    <span
+      aria-hidden
+      className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"
+    >
+      <FileText className="size-5" />
+    </span>
+  );
+}
+
+function UploadedDate({ timestamp }: { timestamp: number }) {
+  return (
+    <time dateTime={new Date(timestamp).toISOString()}>
+      {uploadDate.format(timestamp)}
+    </time>
+  );
+}
 
 function CvEditor({
   store,
@@ -129,22 +167,29 @@ function CvEditor({
       }
     >
       {remove ? (
-        <p>Delete “{cv?.name}” and its file? This cannot be undone.</p>
+        <p className="wrap-anywhere">
+          Delete “{cv?.name}”{cv?.hasFile ? " and its file" : ""}? This cannot
+          be undone.
+        </p>
       ) : (
         <>
           {!rename && (
-            <div className="grid gap-2 text-sm">
-              <label htmlFor={fileInputId}>
-                CV file · PDF or DOCX, up to 10 MiB
-              </label>
+            <Field>
+              <FieldLabel htmlFor={fileInputId}>CV file</FieldLabel>
               <Input
                 id={fileInputId}
                 type="file"
                 accept=".pdf,.docx"
                 required
+                aria-describedby={fileInputId + "-hint"}
                 onChange={(e) => selectFile(e.target.files?.[0])}
               />
-            </div>
+              <FieldDescription id={fileInputId + "-hint"}>
+                {file
+                  ? fileSize(file.size) + " selected"
+                  : "PDF or Word (.docx), up to 10 MiB."}
+              </FieldDescription>
+            </Field>
           )}
           <LibraryField
             label="Version name"
@@ -168,10 +213,12 @@ function CvDetails({
   cv: CvVersion;
   edit: (kind: "rename" | "remove") => void;
 }) {
+  const popup = useRef<HTMLDivElement>(null);
   const [asset, setAsset] = useState<{
     url: string;
     type: string;
     filename: string;
+    bytes: number;
   }>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -194,7 +241,7 @@ function CvDetails({
         const filename = cv.name.toLowerCase().endsWith(extension)
           ? cv.name
           : cv.name + extension;
-        setAsset({ url, type, filename });
+        setAsset({ url, type, filename, bytes: blob.size });
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
@@ -205,55 +252,103 @@ function CvDetails({
     };
   }, [store, cv.id, cv.name, cv.hasFile, attempt]);
   return (
-    <DialogPopup>
+    <DialogPopup ref={popup} initialFocus={popup}>
       <DialogHeader>
-        <DialogTitle>{cv.name}</DialogTitle>
+        <div className="flex min-w-0 items-start gap-3 pe-6">
+          <DocumentIcon />
+          <div className="min-w-0 space-y-1.5">
+            <DialogTitle>
+              <span className="block max-h-[24dvh] overflow-y-auto wrap-anywhere leading-snug">
+                {cv.name}
+              </span>
+            </DialogTitle>
+            <p className="text-sm text-muted-foreground">
+              Uploaded <UploadedDate timestamp={cv.createdAt} />
+            </p>
+          </div>
+        </div>
       </DialogHeader>
       <DialogPanel>
-        <div className="grid gap-4">
-          {!cv.hasFile ? (
-            <p>This version has no attached file.</p>
-          ) : asset ? (
-            <div className="flex flex-wrap gap-4 text-sm text-primary">
+        {!cv.hasFile ? (
+          <p className="text-sm text-muted-foreground">
+            This version has no attached file.
+          </p>
+        ) : asset ? (
+          <div className="grid gap-4">
+            <dl className="grid grid-cols-2 gap-4 rounded-lg bg-muted/60 p-3 text-sm">
+              <div>
+                <dt className="text-xs text-muted-foreground">File type</dt>
+                <dd className="mt-1 font-medium">
+                  {asset.type === pdf
+                    ? "PDF document"
+                    : asset.type === docx
+                      ? "Word document (.docx)"
+                      : "Unknown format"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">File size</dt>
+                <dd className="mt-1 font-medium tabular-nums">
+                  {fileSize(asset.bytes)}
+                </dd>
+              </div>
+            </dl>
+            <div className="flex flex-wrap gap-2">
               {asset.type === pdf && (
-                <a
-                  href={asset.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline"
+                <Button
+                  render={
+                    <a
+                      href={asset.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Open PDF in a new tab"
+                    />
+                  }
                 >
-                  Open PDF
-                </a>
+                  Open PDF <ArrowUpRight aria-hidden />
+                </Button>
               )}
-              <a
-                href={asset.url}
-                download={asset.filename}
-                className="underline"
+              <Button
+                variant={asset.type === pdf ? "outline" : "default"}
+                render={
+                  <a
+                    href={asset.url}
+                    download={asset.filename}
+                    aria-label={"Download " + asset.filename}
+                  />
+                }
               >
-                Download file
-              </a>
+                <Download aria-hidden />
+                {asset.type === pdf
+                  ? "Download PDF"
+                  : asset.type === docx
+                    ? "Download Word document"
+                    : "Download file"}
+              </Button>
             </div>
-          ) : failed ? (
-            <LibraryMessage
-              retry={() => {
-                setFailed(false);
-                setAttempt((n) => n + 1);
-              }}
-            >
-              Could not open this file. Check your connection and access.
-            </LibraryMessage>
-          ) : (
-            <output>Preparing file…</output>
-          )}
-        </div>
+          </div>
+        ) : failed ? (
+          <LibraryMessage
+            retry={() => {
+              setFailed(false);
+              setAttempt((n) => n + 1);
+            }}
+          >
+            Could not open this file. Check your connection and access.
+          </LibraryMessage>
+        ) : (
+          <output>Preparing file…</output>
+        )}
       </DialogPanel>
       <DialogFooter>
-        <Button variant="outline" onClick={() => edit("rename")}>
-          Rename version
-        </Button>
-        <Button variant="destructive" onClick={() => edit("remove")}>
-          Delete version
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={() => edit("rename")}>
+            Rename version
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => edit("remove")}>
+            Delete version
+          </Button>
+        </div>
       </DialogFooter>
     </DialogPopup>
   );
@@ -282,7 +377,7 @@ function CvList({ store }: { store: BoardStore }) {
             render={<Button />}
             onClick={() => setOperation({ kind: "upload" })}
           >
-            Upload CV
+            <Upload aria-hidden /> Upload CV
           </DialogTrigger>
         }
       />
@@ -293,35 +388,67 @@ function CvList({ store }: { store: BoardStore }) {
           Could not load your CVs.
         </LibraryMessage>
       ) : query.data.length === 0 ? (
-        <LibraryMessage>
-          Upload your first CV as a PDF or Word document.
-        </LibraryMessage>
+        <div className="flex max-w-6xl items-center gap-3 rounded-xl border bg-card p-5">
+          <DocumentIcon />
+          <div>
+            <h2 className="text-sm font-semibold">No CVs yet</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Use Upload CV to add a PDF or Word document.
+            </p>
+          </div>
+        </div>
       ) : (
-        <ul className="grid gap-3">
-          {query.data.map((cv) => (
-            <li
-              key={cv.id}
-              className="panel flex min-w-0 flex-wrap items-center justify-between gap-4"
-            >
-              <div className="min-w-0">
-                <h2>
-                  <DialogTrigger
-                    render={<Button variant="link" />}
-                    aria-label={"Open " + cv.name}
-                    onClick={() => setOperation({ kind: "open", cv })}
-                  >
-                    {cv.name}
-                  </DialogTrigger>
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  {new Date(cv.createdAt).toLocaleDateString(undefined, {
-                    dateStyle: "medium",
-                  })}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <section
+          aria-labelledby="cv-versions"
+          className="@container w-full max-w-6xl rounded-xl border bg-card"
+        >
+          <header className="flex items-center gap-2 rounded-t-xl border-b bg-muted/40 px-4 py-3">
+            <h2 id="cv-versions" className="text-sm font-semibold">
+              Saved versions
+            </h2>
+            <span className="text-sm text-muted-foreground tabular-nums">
+              {query.data.length}
+            </span>
+          </header>
+          <ul className="divide-y divide-border">
+            {query.data.map((cv) => (
+              <li
+                key={cv.id}
+                className="flex min-w-0 items-center gap-3 px-3 py-3 @md:px-4"
+              >
+                <DocumentIcon />
+                <div className="grid min-w-0 flex-1 gap-1 @2xl:grid-cols-[minmax(0,1fr)_9.5rem_7.5rem] @2xl:items-center @2xl:gap-4">
+                  <h3 className="min-w-0 text-sm font-semibold leading-snug">
+                    <label
+                      className="line-clamp-2 cursor-pointer wrap-anywhere"
+                      htmlFor={"cv-details-" + cv.id}
+                    >
+                      {cv.name}
+                    </label>
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    Uploaded <UploadedDate timestamp={cv.createdAt} />
+                  </p>
+                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                    {cv.hasFile && (
+                      <Paperclip aria-hidden className="size-3.5 shrink-0" />
+                    )}
+                    {cv.hasFile ? "File attached" : "No attachment"}
+                  </span>
+                </div>
+                <DialogTrigger
+                  id={"cv-details-" + cv.id}
+                  render={<Button variant="outline" size="sm" />}
+                  aria-label={"View details for " + cv.name}
+                  onClick={() => setOperation({ kind: "open", cv })}
+                >
+                  <span className="hidden @md:inline">View details</span>
+                  <span className="@md:hidden">Details</span>
+                </DialogTrigger>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {operation &&
         (operation.kind === "open" ? (
