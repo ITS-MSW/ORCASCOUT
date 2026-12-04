@@ -8,7 +8,7 @@ import { ThemeToggle } from "./components/custom/theme-toggle";
 import { SignInPanel } from "./components/custom/account-actions";
 
 export function App({ account }: { account?: Partial<Workspace> }) {
-  const store = account?.store ?? (import.meta.env.DEV ? local : guest);
+  const store = account?.store ?? guest;
   useEffect(() => {
     if (store === guest) return;
     void router.invalidate();

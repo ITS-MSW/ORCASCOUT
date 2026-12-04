@@ -11,11 +11,11 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Open the Network URL printed by Vite to use the app from another computer on the same network.
+Open the localhost URL printed by Vite to sign in. Testing sign-in from another device requires an HTTPS origin.
 
-Development starts in Mirage with fictional data across all six routes. Set `VITE_MIRAGE=false` in frontend/web/.env.development.local and restart Vite to use the normal startup path. The tracked frontend/web/.env.development enables Mirage with `VITE_MIRAGE=true`. Agentation is available from the desktop development toolbar.
+Development opens the Clerk and Convex account workspace. For isolated fixture testing, set `VITE_MIRAGE=true` in frontend/web/.env.development.local and restart Vite. Agentation is available from the desktop development toolbar.
 
-Open /jobs?mirage=empty, /jobs?mirage=loading, /jobs?mirage=error or /jobs?mirage=populated to switch the current tab. Each scenario keeps its own browser data. Append &mirage-reset=1 to a scenario URL to restore only that scenario.
+With Mirage explicitly enabled, open /jobs?mirage=empty, /jobs?mirage=loading, /jobs?mirage=error or /jobs?mirage=populated to switch the current tab. Each scenario keeps its own browser data. Append &mirage-reset=1 to a scenario URL to restore only that scenario.
 
 To connect an existing development account, copy frontend/web/.env.example to frontend/web/.env.local and supply the public Convex URL and Clerk publishable key for the same environment. In a v1 checkout these were NEXT_PUBLIC_CONVEX_URL and NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY. The new names are VITE_CONVEX_URL and VITE_CLERK_PUBLISHABLE_KEY. Vite exposes VITE_ variables to the browser. Keep every server credential out of that namespace.
 

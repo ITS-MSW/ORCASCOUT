@@ -132,4 +132,21 @@ export default defineSchema({
     sent: v.boolean(),
     createdAt: v.number(),
   }).index("by_user_when", ["userId", "when"]),
+
+  // Preserve the existing v1 review data and lookup indexes during the v2 rollout.
+  cv_reviews: defineTable({
+    userId: v.id("users"),
+    cvId: v.id("cv_versions"),
+    jobId: v.optional(v.id("jobs")),
+    jobTitle: v.optional(v.string()),
+    rating: v.number(),
+    summary: v.string(),
+    annotations: v.array(v.object({
+      quote: v.string(),
+      type: v.union(v.literal("encircle"), v.literal("strike"), v.literal("underline"), v.literal("comment")),
+      comment: v.string(),
+      sentiment: v.union(v.literal("positive"), v.literal("negative"), v.literal("neutral")),
+    })),
+    createdAt: v.number(),
+  }).index("by_cv", ["cvId"]).index("by_user_cv", ["userId", "cvId"]),
 });

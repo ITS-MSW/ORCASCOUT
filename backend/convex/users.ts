@@ -28,7 +28,7 @@ export const store = mutation({
 
     if (user !== null) {
       // If we've seen this identity before but the name has changed, patch the value.
-      if (user.name !== identity.name) {
+      if (identity.name && user.name !== identity.name) {
         await ctx.db.patch(user._id, { name: identity.name });
       }
       return user._id;
@@ -73,6 +73,8 @@ export const getViewer = query({
 export const getByToken = query({
   args: { tokenIdentifier: v.string() },
   handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity || identity.tokenIdentifier !== args.tokenIdentifier) return null;
     return await ctx.db
       .query("users")
       .withIndex("by_token", (q) =>

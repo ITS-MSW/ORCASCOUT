@@ -54,4 +54,6 @@ The current deliverable covers the workspace, shell, first application board and
 
 ## Further Notes
 
+For the v2 account integration, normal development and production both open the Clerk sign-in gate for private routes. An enrolled account uses Convex for jobs, directory entries, CVs, templates and profile data. Missing configuration, a signed-out session, an insecure origin or an old Mirage query parameter must never select a browser-backed workspace. Fixture scenarios require an explicit local development opt-in.
+
 The baseline is `c6b790c`. The sibling’s local v1.3 commit and uncommitted changes are historical evidence only. The [backlog](../backlog.md) distinguishes working source paths, partial flows, documentation claims and deferred work. This local spec follows [Matt Pocock’s to-spec](https://github.com/mattpocock/skills/blob/main/skills/engineering/to-spec/SKILL.md).
