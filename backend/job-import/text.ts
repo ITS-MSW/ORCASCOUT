@@ -1,8 +1,11 @@
+import { explicitCompanyWebsite } from "./employer-website";
+
 export const maxPostingLength = 16_000;
 
 export interface ImportedJob {
   title: string;
   companyName: string;
+  companyWebsite?: string;
   location: string;
   salary: string;
   remoteType: string;
@@ -31,7 +34,7 @@ export function arrangement(value: string): string {
   return "";
 }
 
-const labels: Record<string, keyof Omit<ImportedJob, "description" | "url">> = {
+const labels: Record<string, keyof Omit<ImportedJob, "description" | "url" | "companyWebsite">> = {
   role: "title",
   position: "title",
   title: "title",
@@ -137,7 +140,7 @@ function readIndeedClipboard(lines: string[], job: ImportedJob) {
 
 export function parseListingBody(text: string, url = ""): ImportedJob {
   const description = text.trim().slice(0, maxPostingLength);
-  const job = {
+  const job: ImportedJob = {
     title: "",
     companyName: "",
     location: "",
@@ -150,6 +153,7 @@ export function parseListingBody(text: string, url = ""): ImportedJob {
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean);
+  const websites: string[] = [];
   for (const line of lines) {
     const match = /^([\p{L} ]{2,30})\s*:\s*(.+?)\s*$/u.exec(line);
     if (match && /^(?:lieu du poste|work location)$/i.test(match[1].trim())) {
@@ -161,12 +165,18 @@ export function parseListingBody(text: string, url = ""): ImportedJob {
     job.remoteType ||= arrangement(line);
     if (!match) continue;
     const label = match[1].trim().toLowerCase();
+    if (["company website", "employer website", "company homepage", "employer homepage"].includes(label)) {
+      websites.push(match[2]);
+      continue;
+    }
     if (!Object.prototype.hasOwnProperty.call(labels, label)) continue;
     const key = labels[label];
     if (!job[key])
       job[key] =
         key === "remoteType" ? arrangement(match[2]) : match[2].slice(0, 300);
   }
+  const website = explicitCompanyWebsite(websites, url);
+  if (website) job.companyWebsite = website;
   return job;
 }
 

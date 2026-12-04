@@ -20,6 +20,7 @@ export const arrangements: Record<string, string> = {
 const fields = {
   title: ["Role", "Product designer"],
   companyName: ["Company", "Acme Studio"],
+  companyWebsite: ["Company website (optional)", "stripe.com"],
   location: ["Location", "Casablanca, Morocco"],
   salary: ["Salary", "MAD 20,000 per month"],
   url: [
@@ -30,6 +31,7 @@ const fields = {
 const blank = {
   title: "",
   companyName: "",
+  companyWebsite: "",
   location: "",
   salary: "",
   url: "",
@@ -42,6 +44,7 @@ function toDraft(job?: Job): Draft {
   return {
     title: job?.title ?? "",
     companyName: job?.companyName ?? "",
+    companyWebsite: job?.companyWebsite ?? "",
     location: job?.location ?? "",
     salary: job?.salary ?? "",
     url: job?.url ?? "",
@@ -96,6 +99,7 @@ export function JobForm({
     };
     setDraft((current) => {
       const next = { ...current };
+      if (!edited.current.has("companyWebsite")) next.companyWebsite = result.companyWebsite ?? "";
       const source = postingSource(paste ? current.url : result.url);
       if (source?.kind === "indeed" || (!paste && source?.kind === "linkedin"))
         next.url = source.listing;
@@ -125,7 +129,7 @@ export function JobForm({
     try {
       const result = await previewJob(
         store,
-        paste ? { text: text.trim() } : { url: draft.url.trim() },
+        paste ? { text: text.trim(), url: postingSource(draft.url)?.listing } : { url: draft.url.trim() },
       );
       if (version.current === ticket) merge(result);
     } catch (cause) {
@@ -153,7 +157,7 @@ export function JobForm({
           onChange={(event) => change(name, event.target.value)}
           required={name === "title" || name === "companyName"}
           placeholder={placeholder}
-          inputMode={name === "url" ? "url" : "text"}
+          inputMode={name === "url" || name === "companyWebsite" ? "url" : "text"}
           onKeyDown={(event) => {
             if (!job && !paste && name === "url" && event.key === "Enter") {
               event.preventDefault();
@@ -210,9 +214,10 @@ export function JobForm({
           {error && <p role="alert">{error}</p>}
         </div>
       )}
+      {textField("title")}
       <div className="grid items-end gap-4 @sm:grid-cols-2">
-        {textField("title")}
         {textField("companyName")}
+        {textField("companyWebsite")}
       </div>
       <div className="grid items-end gap-4 @sm:grid-cols-2">
         {textField("location")}

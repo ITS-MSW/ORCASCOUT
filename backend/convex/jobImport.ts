@@ -18,6 +18,7 @@ export const preview = action({
   returns: v.object({
     title: v.string(),
     companyName: v.string(),
+    companyWebsite: v.optional(v.string()),
     location: v.string(),
     salary: v.string(),
     remoteType: v.string(),

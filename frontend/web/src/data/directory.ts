@@ -9,7 +9,7 @@ import {
   readBrowserData,
   writeBrowserData,
 } from "./library-account";
-import { unlinkLocalDirectoryEntry, type BoardStore } from "./jobs";
+import { unlinkLocalDirectoryEntry, type BoardStore, type Job } from "./jobs";
 
 export type ContactDraft = Pick<
   Doc<"contacts">,
@@ -50,6 +50,27 @@ export function localDirectory(): Directory {
 }
 function persist(data: Directory) {
   writeBrowserData(storageKey, data);
+}
+
+export function companyWebsites(directory: LogoDirectory) {
+  const byCompany = new Map(directory.companies.map((c) => [c.id, c.website]));
+  const byContact = new Map(
+    directory.contacts.map((c) => [
+      c.id,
+      c.companyId && byCompany.get(c.companyId),
+    ]),
+  );
+  return { byCompany, byContact };
+}
+
+export function needsDirectoryLogo(job: Job) {
+  return !job.companyWebsite && Boolean(job.emailDbCompanyId || job.contactId);
+}
+
+export function jobLogoWebsite(job: Job, directory?: ReturnType<typeof companyWebsites>) {
+  return job.companyWebsite || (job.emailDbCompanyId
+    ? directory?.byCompany.get(job.emailDbCompanyId)
+    : job.contactId && directory?.byContact.get(job.contactId));
 }
 
 export const logoDirectoryOptions = (store: BoardStore) => queryOptions({
