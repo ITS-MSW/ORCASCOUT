@@ -458,6 +458,27 @@
     min-width: 0;
   }
 
+  .dock-track {
+    --dock-size: 2.25rem;
+    --dock-gap: 0.25rem;
+    position: relative;
+    display: flex;
+    flex-direction: inherit;
+    gap: var(--dock-gap);
+  }
+
+  @media (min-width: 40rem) {
+    .dock-track { --dock-size: 2rem; }
+  }
+
+  .dock-pill {
+    @apply pointer-events-none absolute start-0 top-0 size-(--dock-size) rounded-full bg-primary;
+    --dock-offset: calc(var(--dock-index) * (var(--dock-size) + var(--dock-gap)));
+    transform: translateY(var(--dock-offset));
+    /* Devl Liquid Segments lead spring, sampled by Motion (520 / 34 / 0.8). */
+    transition: transform 400ms linear(0, 0.2247, 0.5615, 0.8029, 0.9332, 0.9892, 1.0067, 1.0085, 1.0058, 1.0031, 1.0013, 1.0004, 1);
+  }
+
   .workspace:focus {
     outline: none;
   }
@@ -520,6 +541,10 @@
     .board-scroll {
       scroll-snap-type: x proximity;
     }
+
+    .dock-track { --dock-gap: 0px; }
+    .dock-pill { transform: translateX(var(--dock-offset)); }
+    .dock-pill:dir(rtl) { transform: translateX(calc(-1 * var(--dock-offset))); }
   }
 
   @media (max-width: 480px) {

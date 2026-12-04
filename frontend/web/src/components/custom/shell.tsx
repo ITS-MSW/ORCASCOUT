@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { type CSSProperties, useEffect } from "react";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { buttonVariants } from "../ui/button";
 import { ThemeToggle } from "./theme-toggle";
@@ -9,12 +9,14 @@ import {
   workspaceDestinations,
 } from "./navigation";
 import { useWorkspace } from "../../lib/workspace";
+import { cn } from "../../lib/utils";
 import { WorkspaceLauncher } from "./workspace-launcher";
 export function Shell() {
   const setOutlet = useTopBar((state) => state.setOutlet);
   const path = useLocation({ select: (l) => l.pathname });
   const { accountName, store } = useWorkspace();
   const activePage = path === "/appearance" ? "/profile" : path;
+  const dockIndex = workspaceDestinations.findIndex(({ to }) => to === activePage);
   const title =
     destinations.find((d) => d.to === path)?.label ??
     (path === "/appearance"
@@ -56,22 +58,34 @@ export function Shell() {
       </header>
       <nav className="rail" aria-label="Workspace navigation">
         <WorkspaceLauncher key={store.scope} />
-        {workspaceDestinations.map(({ to, label, icon: Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            aria-label={label}
-            title={label}
-            className={buttonVariants({
-              variant: activePage === to ? "secondary" : "ghost",
-              size: "icon",
-            })}
-            data-destination={to}
-            activeProps={{ "aria-current": "page" }}
-          >
-            <Icon size={16} aria-hidden />
-          </Link>
-        ))}
+        <div className="dock-track">
+          {dockIndex >= 0 && (
+            <span
+              aria-hidden
+              className="dock-pill"
+              style={{ "--dock-index": dockIndex } as CSSProperties}
+            />
+          )}
+          {workspaceDestinations.map(({ to, label, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              aria-label={label}
+              title={label}
+              className={cn(
+                "relative grid size-(--dock-size) shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar",
+                activePage === to
+                  ? "text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+              data-destination={to}
+              activeOptions={{ exact: true, includeSearch: false }}
+              activeProps={{ "aria-current": "page" }}
+            >
+              <Icon size={16} aria-hidden />
+            </Link>
+          ))}
+        </div>
       </nav>
       <main
         id="workspace"
