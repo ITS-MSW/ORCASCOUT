@@ -30,9 +30,7 @@ import {
 const spring = { type: "spring", stiffness: 520, damping: 40 } as const;
 const glide = { type: "spring", stiffness: 380, damping: 39 } as const;
 
-type JobCard = Job & { companyWebsite?: string };
-
-function CardBody({ job }: { job: JobCard }) {
+function CardBody({ job }: { job: Job }) {
   return (
     <span className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5">
       <CompanyAvatar
@@ -65,7 +63,7 @@ interface DragState {
 }
 
 export interface JobsViewProps {
-  jobs: JobCard[];
+  jobs: Job[];
   columns: string[];
   feedback: JobFeedback | null;
   onOpen: (id: string) => void;

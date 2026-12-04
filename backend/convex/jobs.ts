@@ -1,5 +1,6 @@
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { normalizeCompanyWebsite } from "../company-website";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 
@@ -147,6 +148,7 @@ export const create = mutation({
   args: {
     title: v.string(),
     companyName: v.string(),
+    companyWebsite: v.optional(v.string()),
     url: v.optional(v.string()),
     location: v.optional(v.string()),
     salary: v.optional(v.string()),
@@ -171,6 +173,7 @@ export const create = mutation({
       userId: user._id,
       title: args.title,
       companyName: args.companyName,
+      companyWebsite: normalizeCompanyWebsite(args.companyWebsite),
       url: args.url,
       location: args.location,
       salary: args.salary,
@@ -225,6 +228,7 @@ export const update = mutation({
     id: v.id("jobs"),
     title: v.optional(v.string()),
     companyName: v.optional(v.string()),
+    companyWebsite: v.optional(v.string()),
     url: v.optional(v.string()),
     location: v.optional(v.string()),
     salary: v.optional(v.string()),
@@ -250,6 +254,9 @@ export const update = mutation({
     }
 
     const { id, ...updates } = args;
+    if (updates.companyWebsite !== undefined) {
+      updates.companyWebsite = normalizeCompanyWebsite(updates.companyWebsite);
+    }
     await ctx.db.patch(id, {
       ...updates,
       updatedAt: Date.now(),

@@ -1,7 +1,7 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight } from "@keyline-icons/react/duotone";
-import { logoDirectoryOptions } from "../../data/directory";
+import { companyWebsites, jobLogoWebsite, needsDirectoryLogo, logoDirectoryOptions } from "../../data/directory";
 import {
   jobsOptions,
   stageName,
@@ -132,7 +132,8 @@ function RecentApplications({
     .slice(0, 5);
   const { data: directory } = useQuery({
     ...logoDirectoryOptions(store),
-    enabled: recent.some((job) => job.emailDbCompanyId || job.contactId),
+    enabled: recent.some(needsDirectoryLogo),
+    select: companyWebsites,
   });
 
   return (
@@ -150,16 +151,7 @@ function RecentApplications({
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {recent.map((job) => {
-            const companyId =
-              job.emailDbCompanyId ??
-              (job.contactId &&
-                directory?.contacts.find(
-                  (contact) => contact.id === job.contactId,
-                )?.companyId);
-            const website = companyId
-              ? directory?.companies.find((company) => company.id === companyId)
-                  ?.website
-              : undefined;
+            const website = jobLogoWebsite(job, directory);
             const { icon: StageIcon, tone } = stageAppearance(job.status);
             return (
               <li key={job.id} className="min-w-0">

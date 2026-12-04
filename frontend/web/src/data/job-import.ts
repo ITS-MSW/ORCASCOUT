@@ -19,7 +19,7 @@ export async function previewJob(
     return (await store.client()).action(api.jobImport.preview, input);
   if (store.scope !== "local") throw new Error("Sign in to import a job.");
   if (input.text)
-    return { ...parsePostingText(input.text), enrichment: "unused" };
+    return { ...parsePostingText(input.text, input.url ? postingSource(input.url)?.listing : undefined), enrichment: "unused" };
   if (import.meta.env.DEV && mirageEnabled) {
     await beforeBrowserRead();
     const source = postingSource(input.url ?? "");
