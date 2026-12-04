@@ -5,7 +5,6 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { Field, FieldLabel } from "../ui/field";
 import {
   Dialog,
   DialogPopup,
@@ -16,43 +15,14 @@ import {
   DialogClose,
   DialogDescription,
 } from "../ui/dialog";
-import { Textarea } from "../ui/textarea";
 import { SelectItem } from "../ui/select";
 import { PickerField } from "./picker-field";
-import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { stages, stageName, type Job, type NewJob } from "../../data/jobs";
 import { JobConnection } from "./job-connection";
+import { JobForm, arrangements } from "./job-form";
 
-const textFields = {
-  title: ["Role", "Product designer"],
-  companyName: ["Company", "Acme Studio"],
-  location: ["Location", "Casablanca, Morocco"],
-  salary: ["Salary", "MAD 20,000 per month"],
-  url: ["Job listing URL", "https://acme.com/jobs/design"],
-} as const;
-
-function JobField({ name, job }: { name: keyof typeof textFields; job?: Job }) {
-  const [label, placeholder] = textFields[name];
-  return (
-    <Field>
-      <FieldLabel>{label}</FieldLabel>
-      <Input
-        name={name}
-        defaultValue={job?.[name] ?? ""}
-        required={name === "title" || name === "companyName"}
-        placeholder={placeholder}
-        inputMode={name === "url" ? "url" : "text"}
-      />
-    </Field>
-  );
-}
 const addedDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-const arrangements: Record<string, string> = {
-  remote: "Remote",
-  hybrid: "Hybrid",
-  onsite: "On-site",
-};
 function listingUrl(value?: string) {
   if (!value) return undefined;
   try {
@@ -256,46 +226,7 @@ export default function JobEditor({
                 <JobConnection job={job} />
               </>
             ) : (
-              <form id={formId} onSubmit={submit} className="grid gap-5">
-                <div className="grid items-end gap-4 @sm:grid-cols-2">
-                  <JobField name="title" job={job} />
-                  <JobField name="companyName" job={job} />
-                </div>
-                <div className="grid items-end gap-4 @sm:grid-cols-2">
-                  <JobField name="location" job={job} />
-                  <PickerField
-                    layout="field"
-                    label="Work arrangement"
-                    placeholder="Choose a work arrangement"
-                    name="remoteType"
-                    defaultValue={job?.remoteType || null}
-                  >
-                    <SelectItem value="">Not specified</SelectItem>
-                    {job?.remoteType &&
-                      !Object.hasOwn(arrangements, job.remoteType) && (
-                        <SelectItem value={job.remoteType}>
-                          {job.remoteType}
-                        </SelectItem>
-                      )}
-                    {Object.entries(arrangements).map(([value, label]) => (
-                      <SelectItem key={value} value={value}>
-                        {label}
-                      </SelectItem>
-                    ))}
-                  </PickerField>
-                  <JobField name="salary" job={job} />
-                </div>
-                <JobField name="url" job={job} />
-                <Field>
-                  <FieldLabel>Notes</FieldLabel>
-                  <Textarea
-                    name="notes"
-                    defaultValue={job?.notes ?? ""}
-                    rows={3}
-                    placeholder="Follow up with the hiring manager on Friday"
-                  />
-                </Field>
-              </form>
+              <JobForm id={formId} job={job} submit={submit} busy={busy} />
             )}
           </div>
           {error && (

@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./job-import-text": "./job-import/text.ts",
+    "./job-import-source": "./job-import/source.ts",
     "./cv-formats": "./cv-formats.ts",
     "./company-website": "./company-website.ts",
     "./api": {
@@ -17,7 +19,10 @@
     "typecheck": "tsc --noEmit -p convex/tsconfig.json"
   },
   "dependencies": {
-    "convex": "1.51.1"
+    "convex": "1.51.1",
+    "entities": "9.0.0",
+    "htmlparser2": "12.0.0",
+    "ipaddr.js": "2.5.0"
   },
   "devDependencies": {
     "@types/node": "24.19.4",

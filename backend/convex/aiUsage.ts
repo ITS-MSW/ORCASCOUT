@@ -103,3 +103,30 @@ export const hasRemainingQuota = query({
     return requests.length < limit;
   },
 });
+
+
+// Reserve before calling the provider. Concurrent actions contend on the indexed
+// range inside this mutation, so retries recheck the remaining allowance.
+export const reserveJobImport = internalMutation({
+  args: {},
+  returns: v.boolean(),
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return false;
+    const user = await ctx.db.query("users").withIndex("by_token", q =>
+      q.eq("tokenIdentifier", identity.tokenIdentifier)).unique();
+    if (!user) return false;
+    const limit = Math.max(0, Math.min(20, Math.floor(user.settings?.aiDailyQuota ?? 20)));
+    if (!limit) return false;
+    const now = new Date();
+    const month = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    const used = await ctx.db.query("ai_requests").withIndex("by_user_timestamp", q =>
+      q.eq("userId", user._id).gte("timestamp", month)).take(limit);
+    if (used.length >= limit) return false;
+    await ctx.db.insert("ai_requests", {
+      userId: user._id, type: "job-import-attempt", model: "gemini-3.5-flash-lite",
+      tokensUsed: 0, timestamp: now.getTime(),
+    });
+    return true;
+  },
+});
