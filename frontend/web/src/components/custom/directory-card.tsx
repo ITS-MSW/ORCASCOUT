@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { toast } from "sonner";
 import type { DirectoryEntry } from "../../data/directory";
 import { coverTints, paletteIndex } from "../../lib/card-palette";
+import { copyEmail } from "../../lib/copy-email";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { DialogTrigger } from "../ui/dialog";
@@ -30,17 +31,7 @@ export function DirectoryCard({ entry, employer, contactCount, jobCount, search,
   async function copyAddress() {
     if (!email || !addressLink.current) return;
     try {
-      if (navigator.clipboard) await navigator.clipboard.writeText(email);
-      else {
-        // Plain HTTP on the LAN has no Clipboard API. Copy the visible address.
-        const selection = window.getSelection();
-        const range = document.createRange();
-        range.selectNodeContents(addressLink.current);
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-        if (!selection || !document.execCommand("copy")) throw new Error("Copy unavailable");
-        selection.removeAllRanges();
-      }
+      await copyEmail(email, addressLink.current);
       toast.success("Email copied.");
     } catch {
       toast.error("Could not copy. Select the email address to copy it.");

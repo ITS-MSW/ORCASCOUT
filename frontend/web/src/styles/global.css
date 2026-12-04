@@ -397,6 +397,11 @@
     mask-repeat: no-repeat;
   }
 
+  .directory-sky {
+    mask: url("./workspace-sky.png") 32% top / auto 100% no-repeat;
+    pointer-events: none;
+  }
+
   @media print, (forced-colors: active) {
     #root::before {
       display: none;

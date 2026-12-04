@@ -17,6 +17,8 @@ A job seeker following Email DB reaches a placeholder despite having contacts an
 
 Email DB uses the résumé library’s inset pastel covers in a full-width responsive card grid. Each company or contact keeps its cover color through searches and tab changes. Show the name, logo or initials, available directory information and related counts. A visible address can be copied directly, and Details opens the full record including additional addresses. Check both entry types, a search with no matches, keyboard access and phone width.
 
+Open Details from a company or contact card. A dithered cover frames the company logo when available. For a linked contact, the employer supplies the logo and the contact remains the title. Unlinked contacts show their initials. Beneath the cover, labeled rows group contact channels, notes and linked records. Check a company, a linked contact and an entry without a website on desktop and phone. Long values and the footer actions must remain reachable.
+
 Saving, changing or clearing the website updates the directory, board and list after reload. Companies without websites and failed image requests use the existing colored initials. Job posting URLs, LinkedIn profiles and email addresses do not supply logo domains. Older companies remain editable.
 
 On desktop and mobile, Add contact and Add company appear in the shared top bar. Navigating away removes both actions. Dialogs retain their own submit, cancel and record controls.
