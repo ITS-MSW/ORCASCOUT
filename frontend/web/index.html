@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="/orca-mark.png" />
+    <meta name="theme-color" />
+    <script>
+      (() => {
+        let theme = matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+        try {
+          const saved = localStorage.getItem("orcascout.theme");
+          if (saved === "light" || saved === "dark") theme = saved;
+        } catch {}
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.classList.toggle("dark", theme === "dark");
+      })();
+    </script>
+    <title>OrcaScout</title>
+  </head>
+  <body class="relative min-h-svh font-sans">
+    <div id="root" class="relative isolate min-h-svh"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
