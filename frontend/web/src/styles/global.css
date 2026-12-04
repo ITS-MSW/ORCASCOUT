@@ -3,6 +3,14 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@font-face {
+  font-family: "Knewave";
+  src: url("/fonts/knewave/Knewave-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 :root,
@@ -250,6 +258,10 @@
   code, kbd, samp, pre {
     font-family: var(--font-mono);
   }
+  h1 {
+    font-family: "Knewave", var(--font-sans);
+    font-weight: 400;
+  }
   html {
     @apply font-sans;
   }
@@ -437,17 +449,34 @@
   }
 
   .appbar {
-    @apply flex items-center gap-1.5;
+    @apply grid items-center gap-x-1.5;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     min-height: 2.875rem;
     padding: 0.125rem calc(var(--gutter) + 0.25rem);
   }
 
   .wordmark {
-    @apply inline-flex items-center gap-2 text-lg font-semibold;
+    @apply col-start-1 row-start-1 inline-flex items-center gap-2 justify-self-start text-lg font-semibold;
+  }
+
+  .topbar-heading {
+    @apply col-start-2 row-start-1 text-center text-2xl;
+  }
+
+  .topbar-tools {
+    @apply col-start-3 row-start-1 flex min-w-0 items-center justify-end gap-1.5;
+  }
+
+  .topbar-account, .topbar-actions {
+    @apply flex items-center justify-end gap-1.5;
   }
 
   .topbar-actions {
-    @apply ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5;
+    @apply min-w-0 flex-wrap;
+  }
+
+  .topbar-actions:empty {
+    display: none;
   }
 
   .rail {
@@ -488,18 +517,6 @@
     outline: none;
   }
 
-  .page-heading {
-    @apply mb-2.5;
-  }
-
-  .page-heading h1 {
-    @apply font-heading text-2xl font-semibold;
-  }
-
-  .page-heading p {
-    @apply mt-1 text-sm text-muted-foreground;
-  }
-
   .panel {
     @apply grid max-w-[58rem] justify-items-start gap-4 rounded-xl border bg-card p-5 text-card-foreground;
   }
@@ -522,16 +539,24 @@
       --rail-space: 0rem;
     }
 
-    .appbar {
-      gap: 0.8rem;
+    .topbar-tools {
+      display: contents;
+    }
+
+    .topbar-account {
+      @apply col-start-3 row-start-1;
+    }
+
+    .topbar-actions {
+      @apply col-span-full row-start-2 justify-center py-1;
+    }
+
+    .topbar-heading {
+      @apply text-xl;
     }
 
     .workspace {
       padding-bottom: calc(4rem + env(safe-area-inset-bottom));
-    }
-
-    .page-heading h1 {
-      @apply text-xl;
     }
 
     .rail {

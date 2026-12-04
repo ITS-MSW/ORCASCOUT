@@ -18,8 +18,8 @@ function RootLayout() {
   useEffect(() => {
     if (publicEntry)
       document.title =
-        (path.startsWith("/sign-up") ? "Create account" : "Sign in") +
-        " · OrcaScout";
+        (path.startsWith("/sign-up") ? "Create account" : path.startsWith("/sso-callback") ? "Finishing sign-in" : "Sign in") +
+        " · Mitos";
   }, [path, publicEntry]);
   if (!publicEntry) return <Shell />;
   return (

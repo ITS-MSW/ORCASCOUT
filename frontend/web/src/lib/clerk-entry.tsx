@@ -43,7 +43,7 @@ export function ClerkEntry({ mode, continuation }: EntryProps) {
     const pending = Boolean(signIn.id || signUp.id || signIn.existingSession || signUp.existingSession);
     return (
       <section className="grid max-w-sm justify-items-start gap-3">
-        <h1 className="text-xl font-semibold">{pending ? "Finishing sign-in" : "Sign-in link unavailable"}</h1>
+        <h1 className="text-xl">{pending ? "Finishing sign-in" : "Sign-in link unavailable"}</h1>
         <p className="text-sm text-muted-foreground">
           {pending ? "If sign-in does not finish, you can start again." : "Start a new sign-in to connect your account."}
         </p>

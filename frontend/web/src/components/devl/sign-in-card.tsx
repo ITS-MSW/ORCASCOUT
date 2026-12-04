@@ -275,8 +275,8 @@ export function SignInCard({
         : view === "new-password"
           ? "Choose a new password"
           : signup
-            ? "Create an OrcaScout account"
-            : "Sign in to OrcaScout";
+            ? "Create a Mitos account"
+            : "Sign in to Mitos";
   const primary =
     view === "sent"
       ? "Verify code"
@@ -326,12 +326,18 @@ export function SignInCard({
                     {view === "sent" ? (
                       <Envelope />
                     ) : (
-                      <img src="/orca-mark.png" alt="" width="40" height="40" />
+                      <img
+                        src="/brand/mitos-c-64.png"
+                        srcSet="/brand/mitos-c-64.png 1.5x, /brand/mitos-c-mark.png 3x"
+                        alt=""
+                        width="40"
+                        height="40"
+                      />
                     )}
                     <h1
                       ref={heading}
                       tabIndex={-1}
-                      className="mt-4 text-balance font-semibold text-lg tracking-tight"
+                      className="mt-4 text-balance text-lg"
                     >
                       {title}
                     </h1>
@@ -610,7 +616,7 @@ export function SignInCard({
                 </div>
                 {view === "form" && (
                   <footer className="border-t bg-muted/40 px-6 py-3.5 text-center text-muted-foreground text-sm sm:px-8">
-                    {signup ? "Already have an account?" : "New to OrcaScout?"}{" "}
+                    {signup ? "Already have an account?" : "New to Mitos?"}{" "}
                     <a
                       href={signup ? "/sign-in" : "/sign-up"}
                       className="rounded font-medium text-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring"
