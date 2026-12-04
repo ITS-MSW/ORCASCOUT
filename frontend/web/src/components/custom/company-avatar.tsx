@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { parseCompanyWebsite } from "@orcascout/backend/company-website";
 import { cn } from "@/lib/utils";
+import { paletteIndex } from "@/lib/card-palette";
 
 const monogramTones = [
   "bg-info/10 text-info-foreground",
@@ -8,12 +9,6 @@ const monogramTones = [
   "bg-success/10 text-success-foreground",
   "bg-secondary text-secondary-foreground",
 ];
-
-function hashIndex(s: string, n: number) {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return h % n;
-}
 
 function initials(name: string) {
   return (name.match(/[\p{L}\p{N}]+/gu) ?? [])
@@ -58,7 +53,7 @@ export function CompanyAvatar({
       aria-hidden
       className={cn(
         "relative flex shrink-0 items-center justify-center overflow-hidden font-semibold tracking-tight",
-        monogramTones[hashIndex(name, monogramTones.length)],
+        monogramTones[paletteIndex(name, monogramTones.length)],
         className,
       )}
     >

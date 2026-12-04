@@ -15,9 +15,16 @@ import { Input } from "../ui/input";
 import { PageHeading } from "./page-heading";
 import { DirectoryDetails } from "./directory-details";
 import { DirectoryEditor } from "./directory-editor";
-import { CompanyAvatar } from "./company-avatar";
+import { DirectoryCard } from "./directory-card";
 import { AccountActions } from "./account-actions";
 
+function countLinks(ids: (string | undefined)[]) {
+  const counts = new Map<string, number>();
+  for (const id of ids) {
+    if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
+  }
+  return counts;
+}
 type Selection = { kind: DirectoryEntry["kind"]; id: string };
 export function DirectoryPage() {
   const { store } = useWorkspace();
@@ -45,6 +52,10 @@ function AddressBook() {
     (selection.kind === "contact" ? data.contacts : data.companies).find(
       (c) => c.id === selection.id,
     );
+  const companyNames = new Map(data.companies.map((company) => [company.id, company.name]));
+  const contactsByCompany = countLinks(data.contacts.map((contact) => contact.companyId));
+  const jobsByCompany = countLinks(jobs.map((job) => job.emailDbCompanyId));
+  const jobsByContact = countLinks(jobs.map((job) => job.contactId));
   const results = matchingEntries(data, search);
   const counts = {
     All: results.companies.length + results.contacts.length,
@@ -76,17 +87,21 @@ function AddressBook() {
           <>
             <DialogTrigger
               id="add-contact"
-              render={<Button />}
+              aria-label="Add contact"
+              render={<Button size="sm" />}
               onClick={() => add("contact")}
             >
-              Add contact
+              <span className="sm:hidden">+ Contact</span>
+              <span className="hidden sm:inline">Add contact</span>
             </DialogTrigger>
             <DialogTrigger
               id="add-company"
-              render={<Button variant="outline" />}
+              aria-label="Add company"
+              render={<Button size="sm" variant="outline" />}
               onClick={() => add("company")}
             >
-              Add company
+              <span className="sm:hidden">+ Company</span>
+              <span className="hidden sm:inline">Add company</span>
             </DialogTrigger>
           </>
         }
@@ -125,59 +140,23 @@ function AddressBook() {
       {groups
         .filter((g) => g.rows.length > 0)
         .map((group) => (
-          <section key={group.label} className="mb-7">
-            <h2 className="mb-3 font-semibold">{group.label}</h2>
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {group.rows.map((entry) => {
-                const contact = entry.kind === "contact";
-                const subtitle = contact
-                  ? [
-                      entry.position,
-                      data.companies.find((c) => c.id === entry.companyId)
-                        ?.name,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")
-                  : entry.emails.join(", ");
-                const jobCount = jobs.filter(
-                  (j) =>
-                    (contact ? j.contactId : j.emailDbCompanyId) === entry.id,
-                ).length;
-                const contactCount =
-                  !contact &&
-                  data.contacts.filter((c) => c.companyId === entry.id).length;
-                return (
-                  <li
-                    key={entry.id}
-                    className="panel grid min-w-0 content-start gap-2"
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      {entry.kind === "company" && (
-                        <CompanyAvatar name={entry.name} website={entry.website} className="size-7 rounded-lg text-xs" />
-                      )}
-                      <DialogTrigger
-                        render={<Button variant="outline" />}
-                        onClick={() => select(entry)}
-                      >
-                        {entry.name}
-                      </DialogTrigger>
-                    </div>
-                    {subtitle && (
-                      <span className="break-words text-sm text-muted-foreground">
-                        {subtitle}
-                      </span>
-                    )}
-                    {contact && entry.email && (
-                      <span className="break-all text-sm">{entry.email}</span>
-                    )}
-                    <span className="text-xs tabular-nums text-muted-foreground">
-                      {contactCount !== false &&
-                        `${contactCount} contact${contactCount === 1 ? "" : "s"} · `}
-                      {jobCount} {jobCount === 1 ? "job" : "jobs"}
-                    </span>
-                  </li>
-                );
-              })}
+          <section key={group.label} className="@container mb-7 w-full min-w-0">
+            <header className="mb-3 flex items-baseline gap-2">
+              <h2 className="font-semibold">{group.label}</h2>
+              <span className="text-sm tabular-nums text-muted-foreground">{group.rows.length}</span>
+            </header>
+            <ul className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @5xl:grid-cols-3">
+              {group.rows.map((entry) => (
+                <DirectoryCard
+                  key={entry.id}
+                  entry={entry}
+                  employer={entry.kind === "contact" && entry.companyId ? companyNames.get(entry.companyId) : undefined}
+                  contactCount={contactsByCompany.get(entry.id) ?? 0}
+                  jobCount={(entry.kind === "company" ? jobsByCompany : jobsByContact).get(entry.id) ?? 0}
+                  search={search}
+                  select={select}
+                />
+              ))}
             </ul>
           </section>
         ))}

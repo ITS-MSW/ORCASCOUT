@@ -28,6 +28,7 @@ import {
 import type { CvVersion } from "../../data/cv-files";
 import { useWorkspace } from "../../lib/workspace";
 import { cn } from "../../lib/utils";
+import { coverTints } from "../../lib/card-palette";
 import { Button } from "../ui/button";
 import { Field, FieldDescription, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
@@ -48,14 +49,6 @@ type Operation =
   { kind: "upload" } | { kind: "rename" | "remove" | "open"; cv: CvVersion };
 
 const uploadDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-const coverTints = [
-  "bg-chart-1/18 dark:bg-chart-1/22",
-  "bg-success/18 dark:bg-success/22",
-  "bg-accent",
-  "bg-info/16 dark:bg-info/22",
-  "bg-destructive/12 dark:bg-destructive/18",
-  "bg-muted",
-];
 const sizeNumber = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 1,
 });
