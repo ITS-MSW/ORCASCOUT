@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
+import { cvExtension, cvFormatHint, cvMaxBytes } from "../cv-formats";
 
 function fileVersions(ctx: Pick<QueryCtx, "db">, storageId: Id<"_storage">) {
   return ctx.db.query("cv_versions").withIndex("by_fileRef_userId",
@@ -58,9 +59,8 @@ export const saveCV = mutation({
       return first._id;
     }
     const file = await ctx.db.system.get("_storage", args.storageId);
-    if (!file || file.size === 0 || file.size > 10 * 1024 * 1024 ||
-      !["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"].includes(file.contentType ?? "")) {
-      throw new Error("Choose a PDF or DOCX file up to 10 MiB.");
+    if (!file || file.size === 0 || file.size > cvMaxBytes || !cvExtension(file.contentType ?? "")) {
+      throw new Error(cvFormatHint);
     }
     if (!args.name.trim()) throw new Error("Enter a version name.");
     const cvId = await ctx.db.insert("cv_versions", {

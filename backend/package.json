@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./cv-formats": "./cv-formats.ts",
     "./company-website": "./company-website.ts",
     "./api": {
       "types": "./convex/_generated/api.d.ts",

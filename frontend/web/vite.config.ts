@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+import { viteStaticCopy } from "vite-plugin-static-copy";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import babel from "@rolldown/plugin-babel";
 import tailwind from "@tailwindcss/vite";
@@ -24,6 +25,13 @@ export default defineConfig(({ mode }) => ({
     },
   },
   plugins: [
+    viteStaticCopy({
+      targets: ["cmaps", "standard_fonts", "wasm", "iccs"].map((dir) => ({
+        src: "node_modules/pdfjs-dist/" + dir + "/*",
+        dest: "pdf-assets/" + dir,
+        rename: { stripBase: true },
+      })),
+    }),
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     tailwind(),
     react(),

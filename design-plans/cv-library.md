@@ -10,6 +10,8 @@ Use the full width of the workspace for a grid of CV cards. Follow the supplied 
 
 ## Implementation and verification
 
+Keep the cover colors. Place the file icon at the top right and show the first page of a PDF or the uploaded image below the version name, inset into the colored cover. Use the same owner-scoped file access as Details and load previews near the viewport. Accept PNG, JPEG and WebP images alongside PDF and existing Word uploads, with the same 10 MiB limit. Check both supplied résumé formats in local browser storage.
+
 - Update `frontend/web/src/components/custom/cv-library.tsx`. Use the existing Coss controls, Devl theme, document icons and stock dialog parts. Keep Upload CV in the shared top bar.
 - Show only metadata the record contains. Obtain format and size from the selected file when it is opened. Preserve lazy, owner-scoped file access and the existing upload limits.
 - Support long version names, files with missing attachments, the empty library, loading and retry. Check a populated library on desktop and at phone width.

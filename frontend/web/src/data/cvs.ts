@@ -1,4 +1,5 @@
 import { beforeBrowserRead } from "../lib/browser-workspace";
+import { cvExtension, cvFormatHint, cvMaxBytes, cvMime, pdf } from "@orcascout/backend/cv-formats";
 import { api } from "@orcascout/backend/api";
 import type { Id } from "@orcascout/backend/dataModel";
 import { queryOptions } from "@tanstack/react-query";
@@ -6,15 +7,16 @@ import { browserCvs, type CvVersion } from "./cv-files";
 import type { BoardStore } from "./jobs";
 import { usesLibraryFixtures, accountClient } from "./library-account";
 
-export const pdf = "application/pdf";
-export const docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-
 export function fileType(file: File) {
-  const ext = file.name.split(".").pop()?.toLowerCase();
-  const type = ext === "pdf" ? pdf : ext === "docx" ? docx : null;
-  if (!type || (file.type && file.type !== type && file.type !== "application/octet-stream")) throw new Error("Choose a PDF or DOCX file.");
-  if (!file.size || file.size > 10 * 1024 * 1024) throw new Error("Choose a nonempty file up to 10 MiB.");
+  const type = cvMime(file.name.split(".").pop()?.toLowerCase() ?? "");
+  if (!type || (file.type && file.type !== type && file.type !== "application/octet-stream")) throw new Error(cvFormatHint);
+  if (!file.size || file.size > cvMaxBytes) throw new Error("Choose a nonempty file up to 10 MiB.");
   return type;
+}
+
+export async function storedFileType(blob: Blob) {
+  if (await blob.slice(0, 5).text() === "%PDF-") return pdf;
+  return cvExtension(blob.type) ? blob.type : "application/octet-stream";
 }
 
 export const cvsOptions = (store: BoardStore) => queryOptions({

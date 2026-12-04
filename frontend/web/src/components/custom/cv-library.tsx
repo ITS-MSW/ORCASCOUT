@@ -14,12 +14,12 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import type { Id } from "@orcascout/backend/dataModel";
+import { cvAccept, cvExtension, cvFormatHint, cvMime, pdf, docx } from "@orcascout/backend/cv-formats";
 import type { BoardStore } from "../../data/jobs";
 import {
   cvsOptions,
   fileType,
-  pdf,
-  docx,
+  storedFileType,
   readCvFile,
   removeCv,
   renameCv,
@@ -41,6 +41,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { PageHeading } from "./page-heading";
+import { CvPreview } from "./cv-preview";
 import { LibraryDialog, LibraryField, LibraryMessage } from "./library-fields";
 
 type Operation =
@@ -131,10 +132,10 @@ function CvEditor({
     try {
       fileType(value);
       setFile(value);
-      if (!name.trim()) setName(value.name.replace(/\.(pdf|docx)$/i, ""));
+      if (!name.trim()) setName(value.name.replace(/\.[^.]+$/, ""));
     } catch (error) {
       setInputError(
-        error instanceof Error ? error.message : "Choose a PDF or DOCX file.",
+        error instanceof Error ? error.message : cvFormatHint,
       );
     }
   }
@@ -153,7 +154,7 @@ function CvEditor({
           return;
         }
         if (!rename && !remove && !file) {
-          setInputError("Choose a PDF or DOCX file up to 10 MiB.");
+          setInputError(cvFormatHint);
           return;
         }
         setInputError("");
@@ -188,7 +189,7 @@ function CvEditor({
               <Input
                 id={fileInputId}
                 type="file"
-                accept=".pdf,.docx"
+                accept={cvAccept}
                 required
                 aria-describedby={fileInputId + "-hint"}
                 onChange={(e) => selectFile(e.target.files?.[0])}
@@ -196,7 +197,7 @@ function CvEditor({
               <FieldDescription id={fileInputId + "-hint"}>
                 {file
                   ? fileSize(file.size) + " selected"
-                  : "PDF or Word (.docx), up to 10 MiB."}
+                  : cvFormatHint}
               </FieldDescription>
             </Field>
           )}
@@ -237,19 +238,13 @@ function CvDetails({
     let url: string | undefined;
     readCvFile(store, cv.id, controller.signal)
       .then(async (blob) => {
-        const header = await blob.slice(0, 5).text();
+        const type = await storedFileType(blob);
         if (controller.signal.aborted) return;
-        const type =
-          header === "%PDF-"
-            ? pdf
-            : blob.type === docx
-              ? docx
-              : "application/octet-stream";
         url = URL.createObjectURL(blob.slice(0, blob.size, type));
-        const extension = type === pdf ? ".pdf" : type === docx ? ".docx" : "";
-        const filename = cv.name.toLowerCase().endsWith(extension)
-          ? cv.name
-          : cv.name + extension;
+        const extension = cvExtension(type);
+        const existing = cv.name.split(".").pop()?.toLowerCase();
+        const filename = extension && !(cv.name.includes(".") && cvMime(existing ?? "") === type)
+          ? cv.name + "." + extension : cv.name;
         setAsset({ url, type, filename, bytes: blob.size });
       })
       .catch(() => {
@@ -260,6 +255,9 @@ function CvDetails({
       if (url) URL.revokeObjectURL(url);
     };
   }, [store, cv.id, cv.name, cv.hasFile, attempt]);
+  const extension = asset && cvExtension(asset.type);
+  const image = asset?.type.startsWith("image/");
+  const canOpen = asset?.type === pdf || image;
   return (
     <DialogPopup ref={popup} initialFocus={popup}>
       <DialogHeader>
@@ -292,7 +290,7 @@ function CvDetails({
                     ? "PDF document"
                     : asset.type === docx
                       ? "Word document (.docx)"
-                      : "Unknown format"}
+                      : image && extension ? extension.toUpperCase() + " image" : "Unknown format"}
                 </dd>
               </div>
               <div>
@@ -303,22 +301,22 @@ function CvDetails({
               </div>
             </dl>
             <div className="flex flex-wrap gap-2">
-              {asset.type === pdf && (
+              {canOpen && (
                 <Button
                   render={
                     <a
                       href={asset.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label="Open PDF in a new tab"
+                      aria-label={asset.type === pdf ? "Open PDF in a new tab" : "Open image in a new tab"}
                     />
                   }
                 >
-                  Open PDF <ArrowUpRight aria-hidden />
+                  {asset.type === pdf ? "Open PDF" : "Open image"} <ArrowUpRight aria-hidden />
                 </Button>
               )}
               <Button
-                variant={asset.type === pdf ? "outline" : "default"}
+                variant={canOpen ? "outline" : "default"}
                 render={
                   <a
                     href={asset.url}
@@ -332,7 +330,7 @@ function CvDetails({
                   ? "Download PDF"
                   : asset.type === docx
                     ? "Download Word document"
-                    : "Download file"}
+                    : image ? "Download image" : "Download file"}
               </Button>
             </div>
           </div>
@@ -402,7 +400,7 @@ function CvList({ store }: { store: BoardStore }) {
           <div>
             <h2 className="text-sm font-semibold">No CVs yet</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Use Upload CV to add a PDF or Word document.
+              Use Upload CV to add a PDF, image or Word document.
             </p>
           </div>
         </div>
@@ -416,25 +414,26 @@ function CvList({ store }: { store: BoardStore }) {
             {query.data.map((cv, index) => (
               <li key={cv.id} className="flex min-w-0 flex-col rounded-3xl border bg-card p-1.5 text-card-foreground shadow-xs">
                 <div className={cn(
-                  "relative flex flex-1 flex-col justify-between gap-6 rounded-2xl p-4 @xl:min-h-44 @xl:p-5",
+                  "relative flex flex-1 flex-col gap-3 overflow-hidden rounded-2xl px-4 pt-4 @xl:px-5 @xl:pt-5",
                   coverTints[index % coverTints.length],
                 )}>
-                  <p className="w-fit rounded-full bg-card/90 px-3 py-1.5 text-xs font-medium tabular-nums">
-                    Uploaded <UploadedDate timestamp={cv.createdAt} />
-                  </p>
-                  <div className="flex min-w-0 items-center justify-between gap-4">
-                    <h3 className="min-w-0 text-xl leading-tight font-semibold tracking-tight @xl:text-2xl">
-                      <label
-                        htmlFor={"cv-details-" + cv.id}
-                        className="line-clamp-3 cursor-pointer wrap-anywhere after:absolute after:inset-0"
-                      >
-                        {cv.name}
-                      </label>
-                    </h3>
-                    <span aria-hidden className="pointer-events-none grid size-12 shrink-0 place-items-center rounded-full bg-card/75">
-                      <FileText className="size-6" />
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="w-fit rounded-full bg-card/90 px-3 py-1.5 text-xs font-medium tabular-nums">
+                      Uploaded <UploadedDate timestamp={cv.createdAt} />
+                    </p>
+                    <span aria-hidden className="pointer-events-none grid size-9 shrink-0 place-items-center rounded-full bg-card/75">
+                      <FileText className="size-5" />
                     </span>
                   </div>
+                  <h3 className="mb-1 min-w-0 text-xl leading-tight font-semibold tracking-tight @xl:text-2xl">
+                    <label
+                      htmlFor={"cv-details-" + cv.id}
+                      className="line-clamp-3 cursor-pointer wrap-anywhere after:absolute after:inset-0"
+                    >
+                      {cv.name}
+                    </label>
+                  </h3>
+                  <CvPreview cv={cv} store={store} />
                 </div>
                 <div className="flex items-center justify-between gap-2 px-3 py-3">
                   <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
