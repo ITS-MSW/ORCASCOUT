@@ -1,6 +1,7 @@
 import { beforeBrowserRead } from "../lib/browser-workspace";
 import { queryOptions } from "@tanstack/react-query";
 import { api } from "@orcascout/backend/api";
+import { normalizeCompanyWebsite } from "@orcascout/backend/company-website";
 import type { Doc, Id } from "@orcascout/backend/dataModel";
 import {
   accountClient,
@@ -16,7 +17,7 @@ export type ContactDraft = Pick<
 > & { companyId?: string };
 export type CompanyDraft = Pick<
   Doc<"companies">,
-  "name" | "emails" | "linkedInProfiles" | "notes" | "tags"
+  "name" | "website" | "emails" | "linkedInProfiles" | "notes" | "tags"
 >;
 export type Contact = ContactDraft & {
   kind: "contact";
@@ -31,6 +32,10 @@ export type Company = CompanyDraft & {
 };
 export type DirectoryEntry = Contact | Company;
 export type Directory = { contacts: Contact[]; companies: Company[] };
+export type LogoDirectory = {
+  companies: Pick<Company, "id" | "website">[];
+  contacts: Pick<Contact, "id" | "companyId">[];
+};
 
 const storageKey = "local-directory.v1";
 function emptyDirectory(): Directory {
@@ -46,6 +51,20 @@ export function localDirectory(): Directory {
 function persist(data: Directory) {
   writeBrowserData(storageKey, data);
 }
+
+export const logoDirectoryOptions = (store: BoardStore) => queryOptions({
+  queryKey: ["directory", store.scope, "logos"],
+  queryFn: async (): Promise<LogoDirectory> => {
+    if (store.scope === "guest") return emptyDirectory();
+    if (store.scope === "local") {
+      await beforeBrowserRead();
+      return localDirectory();
+    }
+    return (await accountClient(store)).query(api.companies.logoDirectory, {});
+  },
+  staleTime: 20_000,
+  retry: false,
+});
 export const directoryOptions = (store: BoardStore) =>
   queryOptions({
     queryKey: ["directory", store.scope],
@@ -128,6 +147,9 @@ export async function saveCompany(
   id?: string,
 ): Promise<string> {
   if (store.scope === "local") {
+    if (draft.website !== undefined) {
+      draft = { ...draft, website: normalizeCompanyWebsite(draft.website) };
+    }
     const directory = localDirectory();
     if (id) {
       const company = directory.companies.find((c) => c.id === id);

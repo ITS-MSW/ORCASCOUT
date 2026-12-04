@@ -1,10 +1,12 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { normalizeCompanyWebsite } from "../company-website";
 
 // Create a new company
 export const create = mutation({
   args: {
     name: v.string(),
+    website: v.optional(v.string()),
     emails: v.array(v.string()),
     linkedInProfiles: v.optional(v.array(v.string())),
     tags: v.optional(v.array(v.string())),
@@ -30,6 +32,7 @@ export const create = mutation({
     const companyId = await ctx.db.insert("companies", {
       userId: user._id,
       name: args.name,
+      website: normalizeCompanyWebsite(args.website),
       emails: args.emails,
       linkedInProfiles: args.linkedInProfiles,
       tags: args.tags,
@@ -95,6 +98,34 @@ export const getAll = query({
   },
 });
 
+// The job board needs logo domains, not full directory records or related counts.
+export const logoDirectory = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    const user = identity && await ctx.db.query("users")
+      .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+      .unique();
+    if (!user) return { companies: [], contacts: [] };
+
+    const rows = await ctx.db.query("companies")
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .collect();
+    const companies = rows.flatMap((c) => c.website ? [{ id: c._id, website: c.website }] : []);
+    if (!companies.length) return { companies, contacts: [] };
+
+    const withWebsite = new Set(companies.map((c) => c.id));
+    const contacts = await ctx.db.query("contacts")
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .collect();
+    return {
+      companies,
+      contacts: contacts.flatMap((c) =>
+        c.companyId && withWebsite.has(c.companyId) ? [{ id: c._id, companyId: c.companyId }] : []),
+    };
+  },
+});
+
 // Get a single company with related contacts and jobs
 export const get = query({
   args: { companyId: v.id("companies") },
@@ -149,6 +180,7 @@ export const update = mutation({
   args: {
     companyId: v.id("companies"),
     name: v.optional(v.string()),
+    website: v.optional(v.string()),
     emails: v.optional(v.array(v.string())),
     linkedInProfiles: v.optional(v.array(v.string())),
     tags: v.optional(v.array(v.string())),
@@ -177,6 +209,9 @@ export const update = mutation({
     }
 
     const { companyId, ...updates } = args;
+    if (updates.website !== undefined) {
+      updates.website = normalizeCompanyWebsite(updates.website);
+    }
     await ctx.db.patch(companyId, updates);
   },
 });

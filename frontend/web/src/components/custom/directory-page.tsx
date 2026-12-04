@@ -15,6 +15,7 @@ import { Input } from "../ui/input";
 import { PageHeading } from "./page-heading";
 import { DirectoryDetails } from "./directory-details";
 import { DirectoryEditor } from "./directory-editor";
+import { CompanyAvatar } from "./company-avatar";
 import { AccountActions } from "./account-actions";
 
 type Selection = { kind: DirectoryEntry["kind"]; id: string };
@@ -150,7 +151,10 @@ function AddressBook() {
                     key={entry.id}
                     className="panel grid min-w-0 content-start gap-2"
                   >
-                    <div>
+                    <div className="flex min-w-0 items-center gap-2">
+                      {entry.kind === "company" && (
+                        <CompanyAvatar name={entry.name} website={entry.website} className="size-7 rounded-lg text-xs" />
+                      )}
                       <DialogTrigger
                         render={<Button variant="outline" />}
                         onClick={() => select(entry)}

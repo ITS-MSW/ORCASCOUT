@@ -79,48 +79,6 @@ const burstTones = [
   "bg-destructive",
   "bg-success",
 ];
-const monogramTones = [
-  "bg-info/10 text-info-foreground",
-  "bg-accent text-accent-foreground",
-  "bg-success/10 text-success-foreground",
-  "bg-secondary text-secondary-foreground",
-];
-
-function hashIndex(s: string, n: number) {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return h % n;
-}
-
-function initials(name: string) {
-  return (name.match(/[\p{L}\p{N}]+/gu) ?? [])
-    .slice(0, 2)
-    .map((part) => Array.from(part)[0])
-    .join("")
-    .toLocaleUpperCase();
-}
-
-export function Monogram({
-  name,
-  className,
-}: {
-  name: string;
-  className?: string;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "flex shrink-0 items-center justify-center font-semibold tracking-tight",
-        monogramTones[hashIndex(name, monogramTones.length)],
-        className,
-      )}
-    >
-      {initials(name)}
-    </span>
-  );
-}
-
 function Rolling({
   value,
   format,

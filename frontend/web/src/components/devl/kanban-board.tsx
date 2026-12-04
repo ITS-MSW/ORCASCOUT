@@ -1,3 +1,4 @@
+import { CompanyAvatar } from "../custom/company-avatar";
 // Adapted from https://devl.dev/r/kanban-board.json. Application order is owned by the Jobs query.
 import {
   LayoutGroup,
@@ -21,7 +22,6 @@ import { cn } from "@/lib/utils";
 
 import {
   JobActionEffect,
-  Monogram,
   StageCount,
   stageAppearance,
   type JobFeedback,
@@ -30,11 +30,14 @@ import {
 const spring = { type: "spring", stiffness: 520, damping: 40 } as const;
 const glide = { type: "spring", stiffness: 380, damping: 39 } as const;
 
-function CardBody({ job }: { job: Job }) {
+type JobCard = Job & { companyWebsite?: string };
+
+function CardBody({ job }: { job: JobCard }) {
   return (
     <span className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5">
-      <Monogram
+      <CompanyAvatar
         name={job.companyName}
+        website={job.companyWebsite}
         className="mt-0.5 size-7 rounded-lg text-xs"
       />
       <span className="min-w-0 wrap-anywhere">
@@ -62,7 +65,7 @@ interface DragState {
 }
 
 export interface JobsViewProps {
-  jobs: Job[];
+  jobs: JobCard[];
   columns: string[];
   feedback: JobFeedback | null;
   onOpen: (id: string) => void;

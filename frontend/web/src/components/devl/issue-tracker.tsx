@@ -1,9 +1,5 @@
-import {
-  JobActionEffect,
-  Monogram,
-  StageCount,
-  stageAppearance,
-} from "./jobs-pipeline";
+import { CompanyAvatar } from "../custom/company-avatar";
+import { JobActionEffect, StageCount, stageAppearance } from "./jobs-pipeline";
 // Stage groups, collapsible headers and animated rows from https://devl.dev/r/issue-tracker.json.
 import { useId, useState, type KeyboardEvent } from "react";
 import {
@@ -116,8 +112,9 @@ export function IssueTracker({
                                 offer={feedback.offer}
                               />
                             )}
-                            <Monogram
+                            <CompanyAvatar
                               name={job.companyName}
+                              website={job.companyWebsite}
                               className="size-6 rounded-md text-[10px]"
                             />
                             <span className="grid min-w-0 flex-1 gap-x-3 @lg:grid-cols-2">

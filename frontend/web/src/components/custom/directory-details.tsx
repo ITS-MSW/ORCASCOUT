@@ -20,6 +20,8 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { safeProfileUrl } from "./directory-editor";
+import { CompanyAvatar } from "./company-avatar";
+import { parseCompanyWebsite } from "@orcascout/backend/company-website";
 
 export function DirectoryDetails({
   entry,
@@ -46,6 +48,7 @@ export function DirectoryDetails({
   const [error, setError] = useState("");
   const deleted = useRef(false);
   const isCompany = entry.kind === "company";
+  const website = isCompany ? parseCompanyWebsite(entry.website) : undefined;
   const contacts = isCompany
     ? directory.contacts.filter((c) => c.companyId === entry.id)
     : [];
@@ -119,7 +122,20 @@ export function DirectoryDetails({
     >
       <DialogHeader>
         <DialogTitle>
-          {confirm ? `Delete ${entry.name}?` : entry.name}
+          {isCompany && !confirm ? (
+            <span className="flex items-center gap-2">
+              <CompanyAvatar
+                name={entry.name}
+                website={entry.website}
+                className="size-8 rounded-lg text-xs"
+              />
+              {entry.name}
+            </span>
+          ) : confirm ? (
+            `Delete ${entry.name}?`
+          ) : (
+            entry.name
+          )}
         </DialogTitle>
       </DialogHeader>
       <DialogPanel>
@@ -132,6 +148,16 @@ export function DirectoryDetails({
             </p>
           ) : (
             <>
+              {website && (
+                <a
+                  className="text-link break-all"
+                  href={website.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {website.hostname}
+                </a>
+              )}
               {!isCompany && (
                 <div className="grid gap-2">
                   {entry.position && <p>{entry.position}</p>}

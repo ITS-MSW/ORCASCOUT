@@ -50,6 +50,7 @@ export default defineSchema({
   companies: defineTable({
     userId: v.id("users"),
     name: v.string(),
+    website: v.optional(v.string()),
     emails: v.array(v.string()), // ["jobs@company.com", "hr@company.com"]
     linkedInProfiles: v.optional(v.array(v.string())), // Company page, careers page
     notes: v.optional(v.string()),

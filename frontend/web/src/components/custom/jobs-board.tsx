@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { toast } from "sonner";
 import {
+  useQuery,
   useSuspenseQuery,
   useMutation,
   useQueryClient,
@@ -17,6 +18,7 @@ import {
   type BoardStore,
 } from "../../data/jobs";
 import { useWorkspace } from "../../lib/workspace";
+import { logoDirectoryOptions, type LogoDirectory } from "../../data/directory";
 import { Button } from "../ui/button";
 import type { JobFeedback } from "../devl/jobs-pipeline";
 import { LiquidSegments } from "../devl/liquid-segments";
@@ -44,12 +46,28 @@ const useJobsView = create<{ view: View; setView: (view: View) => void }>()(
 const jobsRoute = getRouteApi("/jobs");
 const Editor = lazy(loadEditor);
 
+function companyWebsites(directory: LogoDirectory) {
+  const byCompany = new Map(directory.companies.map((c) => [c.id, c.website]));
+  const byContact = new Map(
+    directory.contacts.map((c) => [
+      c.id,
+      c.companyId && byCompany.get(c.companyId),
+    ]),
+  );
+  return { byCompany, byContact };
+}
+
 export function JobsBoard() {
   const { store } = useWorkspace();
   return <Board key={store.scope} store={store} />;
 }
 function Board({ store }: { store: BoardStore }) {
   const { data: jobs } = useSuspenseQuery(jobsOptions(store));
+  const { data: websites } = useQuery({
+    ...logoDirectoryOptions(store),
+    enabled: jobs.some((job) => job.emailDbCompanyId || job.contactId),
+    select: companyWebsites,
+  });
   const client = useQueryClient();
   const [filter, setFilter] = useState("All stages");
   const { selected, create: adding } = jobsRoute.useSearch();
@@ -87,13 +105,19 @@ function Board({ store }: { store: BoardStore }) {
     toast.success("Application moved to " + stageName(status) + ".");
   };
   const pendingMove = move.isPending ? move.variables : undefined;
+  const cards = jobs.map((job) => ({
+    ...job,
+    companyWebsite: job.emailDbCompanyId
+      ? websites?.byCompany.get(job.emailDbCompanyId)
+      : job.contactId && websites?.byContact.get(job.contactId),
+  }));
   const boardJobs = pendingMove
-    ? jobs.map((job) =>
+    ? cards.map((job) =>
         job.id === pendingMove.id
           ? { ...job, status: pendingMove.status }
           : job,
       )
-    : jobs;
+    : cards;
   const columns = [
     ...new Set([...stages, ...jobs.map((j) => j.status)]),
   ].filter(
@@ -191,7 +215,7 @@ function Board({ store }: { store: BoardStore }) {
         <Suspense fallback={<output>Loading applications…</output>}>
           <JobList
             feedback={feedback}
-            jobs={jobs}
+            jobs={cards}
             columns={columns}
             onOpen={openJob}
           />

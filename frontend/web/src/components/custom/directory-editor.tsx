@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { parseCompanyWebsite } from "@orcascout/backend/company-website";
 import {
   useState,
   useId,
@@ -118,6 +119,11 @@ export function DirectoryEditor({
       return;
     }
     const emails = list("emails");
+    const website = text("website");
+    if (kind === "company" && website && !parseCompanyWebsite(website)) {
+      setError("Enter a company domain or a full HTTP or HTTPS website.");
+      return;
+    }
     if (kind === "company" && !emails.length) {
       setError("Enter at least one company email address.");
       return;
@@ -139,7 +145,7 @@ export function DirectoryEditor({
         kind === "company"
           ? await saveCompany(
               store,
-              { ...common, emails, linkedInProfiles: profiles },
+              { ...common, website, emails, linkedInProfiles: profiles },
               entry?.id,
             )
           : await saveContact(
@@ -188,6 +194,12 @@ export function DirectoryEditor({
           />
           {kind === "company" ? (
             <>
+              <Field
+                name="website"
+                label="Company website (optional)"
+                value={company?.website}
+                placeholder="example.com"
+              />
               <Field
                 name="emails"
                 label="Email addresses (comma-separated)"
