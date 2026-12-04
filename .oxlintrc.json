@@ -1,0 +1,148 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "react",
+    "jsx-a11y"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "jsx-a11y/alt-text": "error",
+    "jsx-a11y/anchor-has-content": "error"
+  },
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/_generated/**",
+    "**/routeTree.gen.ts",
+    "**/.output/**",
+    "**/.tanstack/**",
+    "**/dist/**",
+    ".git/**",
+    "inspo/**"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "frontend/web/src/components/ui/input-group.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/no-static-element-interactions": "off",
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
+    },
+    {
+      "files": [
+        "frontend/web/src/components/ui/spinner.tsx"
+      ],
+      "rules": {
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
+    },
+    {
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "message": "Import icons from a Keyline duotone or fill entry point.",
+                "name": "@keyline-icons/react"
+              },
+              {
+                "message": "Import icons from a Keyline duotone or fill entry point.",
+                "name": "@keyline-icons/react/two-tone"
+              },
+              {
+                "message": "Import icons from a Keyline duotone or fill entry point.",
+                "name": "@keyline-icons/react/sharp"
+              },
+              {
+                "message": "Import icons from a Keyline duotone or fill entry point.",
+                "name": "@keyline-icons/react/sharp/two-tone"
+              }
+            ],
+            "patterns": [
+              {
+                "message": "Use the public workspace exports from @orcascout/backend.",
+                "group": [
+                  "**/backend/convex/**"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "files": [
+        "frontend/web/src/**/*.{ts,tsx,js,jsx}"
+      ]
+    },
+    {
+      "files": [
+        "frontend/web/src/**/*.{tsx,jsx}"
+      ],
+      "rules": {
+        "shadcn/no-restyle": "error",
+        "shadcn/no-inline-styles": "error",
+        "shadcn/require-static-classes": "error"
+      }
+    },
+    {
+      "files": [
+        "frontend/web/src/components/ui/**"
+      ],
+      "rules": {
+        "shadcn/no-restyle": "off",
+        "shadcn/require-static-classes": "off"
+      }
+    },
+    {
+      "files": [
+        "frontend/web/src/components/ui/scroll-area.tsx"
+      ],
+      "rules": {
+        "shadcn/no-inline-styles": [
+          "error",
+          {
+            "allow": [
+              "min-width"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "frontend/web/src/components/devl/profile-settings.tsx"
+      ],
+      "rules": {
+        "shadcn/no-inline-styles": [
+          "error",
+          {
+            "contracts": [
+              {
+                "pattern": "^motion\\.span$",
+                "allow": [
+                  "rotate"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "jsPlugins": [
+    "@shadcn/lint"
+  ],
+  "settings": {
+    "shadcn": {
+      "ui": "@/components/ui",
+      "componentImports": [
+        "^(?:\\.\\.?/)+(?:[^/]+/)*ui(?:/|$)"
+      ]
+    }
+  }
+}
