@@ -27,6 +27,7 @@ import {
 } from "../../data/cvs";
 import type { CvVersion } from "../../data/cv-files";
 import { useWorkspace } from "../../lib/workspace";
+import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { Field, FieldDescription, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
@@ -46,6 +47,14 @@ type Operation =
   { kind: "upload" } | { kind: "rename" | "remove" | "open"; cv: CvVersion };
 
 const uploadDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+const coverTints = [
+  "bg-chart-1/18 dark:bg-chart-1/22",
+  "bg-success/18 dark:bg-success/22",
+  "bg-accent",
+  "bg-info/16 dark:bg-info/22",
+  "bg-destructive/12 dark:bg-destructive/18",
+  "bg-muted",
+];
 const sizeNumber = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 1,
 });
@@ -388,7 +397,7 @@ function CvList({ store }: { store: BoardStore }) {
           Could not load your CVs.
         </LibraryMessage>
       ) : query.data.length === 0 ? (
-        <div className="flex max-w-6xl items-center gap-3 rounded-xl border bg-card p-5">
+        <div className="flex w-full items-center gap-3 rounded-xl border bg-card p-5">
           <DocumentIcon />
           <div>
             <h2 className="text-sm font-semibold">No CVs yet</h2>
@@ -398,53 +407,49 @@ function CvList({ store }: { store: BoardStore }) {
           </div>
         </div>
       ) : (
-        <section
-          aria-labelledby="cv-versions"
-          className="@container w-full max-w-6xl rounded-xl border bg-card"
-        >
-          <header className="flex items-center gap-2 rounded-t-xl border-b bg-muted/40 px-4 py-3">
-            <h2 id="cv-versions" className="text-sm font-semibold">
-              Saved versions
-            </h2>
-            <span className="text-sm text-muted-foreground tabular-nums">
-              {query.data.length}
-            </span>
+        <section aria-labelledby="cv-versions" className="@container w-full min-w-0">
+          <header className="mb-3 flex items-baseline gap-2">
+            <h2 id="cv-versions" className="text-sm font-medium">Saved versions</h2>
+            <span className="text-sm tabular-nums text-muted-foreground">{query.data.length}</span>
           </header>
-          <ul className="divide-y divide-border">
-            {query.data.map((cv) => (
-              <li
-                key={cv.id}
-                className="flex min-w-0 items-center gap-3 px-3 py-3 @md:px-4"
-              >
-                <DocumentIcon />
-                <div className="grid min-w-0 flex-1 gap-1 @2xl:grid-cols-[minmax(0,1fr)_9.5rem_7.5rem] @2xl:items-center @2xl:gap-4">
-                  <h3 className="min-w-0 text-sm font-semibold leading-snug">
-                    <label
-                      className="line-clamp-2 cursor-pointer wrap-anywhere"
-                      htmlFor={"cv-details-" + cv.id}
-                    >
-                      {cv.name}
-                    </label>
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
+          <ul className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @5xl:grid-cols-3">
+            {query.data.map((cv, index) => (
+              <li key={cv.id} className="flex min-w-0 flex-col rounded-3xl border bg-card p-1.5 text-card-foreground shadow-xs">
+                <div className={cn(
+                  "relative flex flex-1 flex-col justify-between gap-6 rounded-2xl p-4 @xl:min-h-44 @xl:p-5",
+                  coverTints[index % coverTints.length],
+                )}>
+                  <p className="w-fit rounded-full bg-card/90 px-3 py-1.5 text-xs font-medium tabular-nums">
                     Uploaded <UploadedDate timestamp={cv.createdAt} />
                   </p>
-                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                    {cv.hasFile && (
-                      <Paperclip aria-hidden className="size-3.5 shrink-0" />
-                    )}
+                  <div className="flex min-w-0 items-center justify-between gap-4">
+                    <h3 className="min-w-0 text-xl leading-tight font-semibold tracking-tight @xl:text-2xl">
+                      <label
+                        htmlFor={"cv-details-" + cv.id}
+                        className="line-clamp-3 cursor-pointer wrap-anywhere after:absolute after:inset-0"
+                      >
+                        {cv.name}
+                      </label>
+                    </h3>
+                    <span aria-hidden className="pointer-events-none grid size-12 shrink-0 place-items-center rounded-full bg-card/75">
+                      <FileText className="size-6" />
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2 px-3 py-3">
+                  <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                    {cv.hasFile && <Paperclip aria-hidden className="size-4" />}
                     {cv.hasFile ? "File attached" : "No attachment"}
                   </span>
+                  <DialogTrigger
+                    id={"cv-details-" + cv.id}
+                    render={<Button />}
+                    aria-label={"View details for " + cv.name}
+                    onClick={() => setOperation({ kind: "open", cv })}
+                  >
+                    Details
+                  </DialogTrigger>
                 </div>
-                <DialogTrigger
-                  id={"cv-details-" + cv.id}
-                  render={<Button variant="outline" size="sm" />}
-                  aria-label={"View details for " + cv.name}
-                  onClick={() => setOperation({ kind: "open", cv })}
-                >
-                  <span className="hidden @md:inline">View details</span>
-                  <span className="@md:hidden">Details</span>
-                </DialogTrigger>
               </li>
             ))}
           </ul>

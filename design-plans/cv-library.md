@@ -6,7 +6,7 @@ The CVs route opens `CvLibrary`. Its list currently renders a series of large pa
 
 ## Design decision
 
-Present the files as one compact, responsive document library. Lead with the CV name, label the upload date, show attachment availability, and make the action to view file details explicit. In the detail dialog give the file action first priority. PDF can open in the browser and Word files can be downloaded. Keep management actions secondary and keep deletion confirmation.
+Use the full width of the workspace for a grid of CV cards. Follow the supplied reference with a tinted inset cover, a pill showing the upload date, a prominent version name, and a separate footer with attachment status and Details. Show three columns on desktop, two on tablet and one on narrow phones. Use Devl theme colors in both modes and the stock Coss button. The cover and Details open the same CV. In the dialog, prioritize opening a PDF or downloading the document. Keep management actions secondary and keep deletion confirmation.
 
 ## Implementation and verification
 
