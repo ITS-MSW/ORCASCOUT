@@ -1,6 +1,6 @@
 # Component sources
 
-The shared layout repeats a static SVG mask exported from the official [dithercn dither-core registry](https://dithercn.dev/r/dither-core.json) with `ditherMask(0.125, { matrix: "bayer8", cell: 2 })`. The stylesheet supplies the purple ink for each theme. The tile needs no client-side renderer.
+The swipe at the top of the shared layout uses a static SVG mask exported from the official [dithercn dither-core registry](https://dithercn.dev/r/dither-core.json) with `ditherMask(0.125, { matrix: "bayer8", cell: 2 })`. The ink comes directly from `--accent` in each theme. The tile needs no client-side renderer.
 
 The Jobs, Profile, Appearance and Dashboard screens use [Devl registry source](https://devl.dev/docs). Each registry statement below names the unmodified UTF-8 source file by SHA-256. The installed files under `src/components/devl` adapt these screens to OrcaScout's data and navigation.
 

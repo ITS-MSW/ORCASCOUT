@@ -26,7 +26,7 @@ Exercise every route, light/dark/system modes, keyboard shortcuts inside and out
 
 ## Board, workspace navigation and commands
 
-Use a static purple ordered-dither texture behind the shared workspace. Keep it visible in exposed margins as the user scrolls or changes routes and themes. Place all controls and document previews above the texture. Check keyboard and pointer input, narrow layouts, reduced motion and both color schemes.
+Place a shallow swipe of ordered dither at the top of each workspace page. Use the current theme's accent at full strength near the top and taper the ink to transparent before the content. The swipe scrolls away with the header and does not take up space or intercept input.
 
 - Use Devl Accounts CRM status treatments and motion for the seven application stages. Give each column a meaningful label and description. Keep drag, keyboard movement, reduced motion and access to every card.
 - Install Devl Liquid Segments for tab-style choices. Tab selection must keep route history, filters, accessible names and keyboard navigation working.
