@@ -5,10 +5,12 @@ import sampleCv from "./sample-cv.pdf?raw";
 import { applications, companies, contacts, outreachTemplates } from "./pipeline-fixtures";
 import { logoCompanies, logoContact, logoJobs } from "./logo-fixtures";
 import type { Directory } from "../../data/directory";
+import { cvMime } from "@orcascout/backend/cv-formats";
 
 const keys = {
   jobs: browserKey("orcascout.local-board.v1"), directory: browserKey("orcascout.local-directory.v1"),
   templates: browserKey("orcascout.templates.v1"), profile: browserKey("orcascout.profile.v1"),
+  localCvSeeds: browserKey("local-cv-seeds"),
 };
 const cvAssets = import.meta.glob<string>("./cv-samples/*", { eager: true, query: "?url", import: "default" });
 const cvNames: Record<string, string> = {
@@ -33,6 +35,33 @@ async function seedCvs(upgrading: boolean) {
     const type = extension === "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     const file = new File([await response.blob()], filename, { type });
     await browserCvs.add(file, cvNames[stem], { id, createdAt: createdAt - (index + 1) * 86_400_000 });
+  }
+}
+
+async function seedLocalCvs() {
+  if (!import.meta.env.DEV || scenario !== "populated") return;
+  const sources = import.meta.glob<string>("./local-cvs/*.{pdf,png,jpg,jpeg,webp}", {
+    eager: true, query: "?url", import: "default",
+  });
+  const seeded = new Set<string>(JSON.parse(localStorage.getItem(keys.localCvSeeds) ?? "[]"));
+  const additions = Object.entries(sources).filter(([path]) => !seeded.has(path));
+  if (!additions.length) return;
+  const existing = new Set((await browserCvs.list()).map(row => row.id));
+  const timestamp = Date.now();
+  for (const [index, [path, url]] of additions.entries()) {
+    const filename = path.slice(path.lastIndexOf("/") + 1);
+    const id = "local-cv-" + filename;
+    if (!existing.has(id)) {
+      const dot = filename.lastIndexOf(".");
+      const extension = filename.slice(dot + 1).toLowerCase();
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Could not load the local CV sample.");
+      const file = new File([await response.blob()], filename, { type: cvMime(extension) });
+      const name = filename.slice(0, dot) + " (" + extension.toUpperCase() + ")";
+      await browserCvs.add(file, name, { id, createdAt: timestamp - index });
+    }
+    seeded.add(path);
+    localStorage.setItem(keys.localCvSeeds, JSON.stringify([...seeded]));
   }
 }
 
@@ -90,6 +119,7 @@ export async function prepareMirage() {
     history.replaceState(history.state, "", url);
   }
   const initialized = browserKey("initialized");
+  await seedLocalCvs();
   const version = localStorage.getItem(initialized);
   if (version === "3") return;
   if (version !== "2" && scenario !== "empty") {
