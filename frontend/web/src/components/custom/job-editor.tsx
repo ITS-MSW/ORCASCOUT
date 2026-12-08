@@ -15,6 +15,7 @@ import {
   DialogClose,
   DialogDescription,
 } from "../ui/dialog";
+import { parseCompanyWebsite } from "@orcascout/backend/company-website";
 import { SelectItem } from "../ui/select";
 import { PickerField } from "./picker-field";
 import { Button } from "../ui/button";
@@ -73,6 +74,7 @@ export default function JobEditor({
     const draft = {
       title: val("title"),
       companyName: val("companyName"),
+      companyWebsite: val("companyWebsite"),
       location: val("location"),
       url: val("url"),
       remoteType: val("remoteType"),
@@ -81,6 +83,11 @@ export default function JobEditor({
     };
     if (!draft.title || !draft.companyName) {
       setError("Enter a role and company.");
+      return;
+    }
+    if (draft.companyWebsite && !parseCompanyWebsite(draft.companyWebsite)) {
+      setError("Enter a company domain or an HTTP or HTTPS website.");
+      event.currentTarget.querySelector<HTMLInputElement>('input[name="companyWebsite"]')?.focus();
       return;
     }
     if (draft.url && draft.url !== job?.url && !listingUrl(draft.url)) {
@@ -127,6 +134,7 @@ export default function JobEditor({
   const dirtyStage = job && stage !== job.status;
   const facts = job
     ? [
+        ["Company website", job.companyWebsite],
         ["Location", job.location],
         [
           "Work arrangement",

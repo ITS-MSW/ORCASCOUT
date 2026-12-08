@@ -147,7 +147,7 @@ export const extractJobDetails = action({
     url: v.optional(v.string()),
     text: v.optional(v.string()),
   },
-  handler: async (ctx, args): Promise<ImportedJob> => {
+  handler: async (ctx, args): Promise<Omit<ImportedJob, "companyWebsite">> => {
     const { title, companyName, location, salary, remoteType, description, url } =
       await ctx.runAction(api.jobImport.preview, args);
     return { title, companyName, location, salary, remoteType, description, url };

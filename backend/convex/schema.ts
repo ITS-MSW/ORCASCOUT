@@ -25,6 +25,7 @@ export default defineSchema({
     userId: v.id("users"),
     title: v.string(),
     companyName: v.string(),
+    companyWebsite: v.optional(v.string()),
     url: v.optional(v.string()),
     source: v.optional(v.string()),
     status: v.string(), // Saved, Applied, Interview, Offer, Rejected, Ghosted, Archived

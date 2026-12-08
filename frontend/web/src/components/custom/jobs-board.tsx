@@ -18,7 +18,7 @@ import {
   type BoardStore,
 } from "../../data/jobs";
 import { useWorkspace } from "../../lib/workspace";
-import { logoDirectoryOptions, type LogoDirectory } from "../../data/directory";
+import { companyWebsites, jobLogoWebsite, needsDirectoryLogo, logoDirectoryOptions } from "../../data/directory";
 import { Button } from "../ui/button";
 import type { JobFeedback } from "../devl/jobs-pipeline";
 import { LiquidSegments } from "../devl/liquid-segments";
@@ -46,17 +46,6 @@ const useJobsView = create<{ view: View; setView: (view: View) => void }>()(
 const jobsRoute = getRouteApi("/jobs");
 const Editor = lazy(loadEditor);
 
-function companyWebsites(directory: LogoDirectory) {
-  const byCompany = new Map(directory.companies.map((c) => [c.id, c.website]));
-  const byContact = new Map(
-    directory.contacts.map((c) => [
-      c.id,
-      c.companyId && byCompany.get(c.companyId),
-    ]),
-  );
-  return { byCompany, byContact };
-}
-
 export function JobsBoard() {
   const { store } = useWorkspace();
   return <Board key={store.scope} store={store} />;
@@ -65,7 +54,7 @@ function Board({ store }: { store: BoardStore }) {
   const { data: jobs } = useSuspenseQuery(jobsOptions(store));
   const { data: websites } = useQuery({
     ...logoDirectoryOptions(store),
-    enabled: jobs.some((job) => job.emailDbCompanyId || job.contactId),
+    enabled: jobs.some(needsDirectoryLogo),
     select: companyWebsites,
   });
   const client = useQueryClient();
@@ -107,9 +96,7 @@ function Board({ store }: { store: BoardStore }) {
   const pendingMove = move.isPending ? move.variables : undefined;
   const cards = jobs.map((job) => ({
     ...job,
-    companyWebsite: job.emailDbCompanyId
-      ? websites?.byCompany.get(job.emailDbCompanyId)
-      : job.contactId && websites?.byContact.get(job.contactId),
+    companyWebsite: jobLogoWebsite(job, websites),
   }));
   const boardJobs = pendingMove
     ? cards.map((job) =>
