@@ -1,6 +1,7 @@
 import { beforeBrowserRead, browserKey } from "../lib/browser-workspace";
 import { queryOptions } from "@tanstack/react-query";
 import { ConvexHttpClient } from "convex/browser";
+import { normalizeCompanyWebsite } from "@orcascout/backend/company-website";
 import { api } from "@orcascout/backend/api";
 import type { Doc, Id } from "@orcascout/backend/dataModel";
 
@@ -17,9 +18,9 @@ export const stageName = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1);
 export type Job = Pick<
   Doc<"jobs">,
-  "title" | "companyName" | "status" | "location" | "createdAt" | "url" | "salary" | "remoteType" | "notes"
+  "title" | "companyName" | "companyWebsite" | "status" | "location" | "createdAt" | "url" | "salary" | "remoteType" | "notes"
 > & { id: string; contactId?: string; emailDbCompanyId?: string };
-export type NewJob = Pick<Job, "title" | "companyName" | "location" | "url" | "salary" | "remoteType" | "notes">;
+export type NewJob = Pick<Job, "title" | "companyName" | "companyWebsite" | "location" | "url" | "salary" | "remoteType" | "notes">;
 export type DirectoryLink = { kind: "contact" | "company"; id: string };
 export interface BoardStore {
   scope: string;
@@ -58,6 +59,7 @@ function localJobs(): Job[] {
         typeof row.companyName === "string" &&
         typeof row.status === "string" &&
         typeof row.createdAt === "number" &&
+        (row.companyWebsite === undefined || typeof row.companyWebsite === "string") &&
         (row.location === undefined || typeof row.location === "string"),
     )
   ) {
@@ -91,7 +93,7 @@ export const local: BoardStore = {
     localStorage.setItem(
       localKey,
       JSON.stringify([
-        { ...draft, id, status: "saved", createdAt: Date.now() },
+        { ...draft, companyWebsite: normalizeCompanyWebsite(draft.companyWebsite), id, status: "saved", createdAt: Date.now() },
         ...localJobs(),
       ]),
     );
@@ -100,7 +102,11 @@ export const local: BoardStore = {
     changeLocalJob(id, job => ({...job, status}));
   },
   async update(id, draft) {
-    changeLocalJob(id, job => ({...job, ...draft}));
+    const { companyWebsite, ...fields } = draft;
+    changeLocalJob(id, job => ({
+      ...job, ...fields,
+      companyWebsite: companyWebsite === undefined ? job.companyWebsite : normalizeCompanyWebsite(companyWebsite),
+    }));
   },
   async remove(id) {
     changeLocalJob(id, () => null);
@@ -148,8 +154,8 @@ export function accountStore(
     client,
     async list() {
       const rows = await (await client()).query(api.jobs.list, {});
-      return rows.map(({_id, title, companyName, status, location, createdAt, url, salary, notes, remoteType, contactId, emailDbCompanyId}) =>
-        ({id: _id, title, companyName, status, location, createdAt, url, salary, notes, remoteType, contactId, emailDbCompanyId}));
+      return rows.map(({_id, title, companyName, companyWebsite, status, location, createdAt, url, salary, notes, remoteType, contactId, emailDbCompanyId}) =>
+        ({id: _id, title, companyName, companyWebsite, status, location, createdAt, url, salary, notes, remoteType, contactId, emailDbCompanyId}));
     },
     async create(draft) {
       const convex = await client();

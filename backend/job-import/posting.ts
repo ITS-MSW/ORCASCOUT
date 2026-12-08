@@ -4,6 +4,7 @@ import { checkLinkedInPageUrl, readLinkedInPage } from "./linkedin";
 import { checkIndeedPageUrl, readIndeedPage } from "./indeed-page";
 import { indeedUnavailable, ListingError } from "./errors";
 import type { postingSource } from "./source";
+import { explicitCompanyWebsite } from "./employer-website";
 import { arrangement, maxPostingLength, parseListingBody } from "./text";
 
 function object(value: unknown): Record<string, unknown> {
@@ -277,8 +278,10 @@ export function parseJobPage(
   }
   if (item) {
     job.title = field(item.title) || job.title;
-    job.companyName =
-      field(object(item.hiringOrganization).name) || job.companyName;
+    const employer = object(item.hiringOrganization);
+    job.companyName = field(employer.name) || job.companyName;
+    const website = explicitCompanyWebsite([...many(employer.url), ...many(employer.sameAs)], listing);
+    if (website) job.companyWebsite = website;
     job.location =
       many(item.jobLocation)
         .map((place) => {
