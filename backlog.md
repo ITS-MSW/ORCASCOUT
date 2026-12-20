@@ -8,6 +8,8 @@ In the v2 review workspace, the dashboard, application board, directory, CVs, te
 
 Jobs support an optional [company website](specs/job-company-website.md) for application logos without creating a directory entry.
 
+The user's agents can save and list jobs with personal API keys, through the [agent HTTP API and MCP server](specs/agent-api.md).
+
 Templates now show the saved subject and body together in full-width message cards, with the filters and copy actions described in the [template library spec](specs/template-library.md). Dashboard activity covers 60 local calendar days including today and can be filtered by current stage.
 
 The fresh checkout starts at `c6b790c92913ffe83755c4e066c6cbe6c35bde19` (v1.2 changelog). The older sibling checkout is one commit ahead, at `81fdcad96c0c1cb17f2ff5ae3d3449fb31fa1bd8` on local `v1.3`, with additional uncommitted work. Evidence paths below refer to the original source tree at the stated revision. Use `git show <revision>:<path>` after the workspace move.
