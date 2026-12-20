@@ -3,5 +3,5 @@
   "framework": "vite",
   "buildCommand": "VITE_CONVEX_URL=\"${VITE_CONVEX_URL:-$NEXT_PUBLIC_CONVEX_URL}\" VITE_CLERK_PUBLISHABLE_KEY=\"${VITE_CLERK_PUBLISHABLE_KEY:-$NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}\" bun run build",
   "outputDirectory": "frontend/web/dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
 }
