@@ -8,11 +8,14 @@
  * @module
  */
 
+import type * as agentApi from "../agentApi.js";
 import type * as ai from "../ai.js";
 import type * as aiUsage from "../aiUsage.js";
+import type * as apiKeys from "../apiKeys.js";
 import type * as companies from "../companies.js";
 import type * as contacts from "../contacts.js";
 import type * as cvs from "../cvs.js";
+import type * as http from "../http.js";
 import type * as jobImport from "../jobImport.js";
 import type * as jobs from "../jobs.js";
 import type * as templates from "../templates.js";
@@ -25,11 +28,14 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  agentApi: typeof agentApi;
   ai: typeof ai;
   aiUsage: typeof aiUsage;
+  apiKeys: typeof apiKeys;
   companies: typeof companies;
   contacts: typeof contacts;
   cvs: typeof cvs;
+  http: typeof http;
   jobImport: typeof jobImport;
   jobs: typeof jobs;
   templates: typeof templates;
