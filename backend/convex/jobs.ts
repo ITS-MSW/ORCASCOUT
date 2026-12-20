@@ -169,23 +169,42 @@ export const create = mutation({
 
     if (!user) throw new Error("User not found");
 
-    return await ctx.db.insert("jobs", {
-      userId: user._id,
-      title: args.title,
-      companyName: args.companyName,
-      companyWebsite: normalizeCompanyWebsite(args.companyWebsite),
-      url: args.url,
-      location: args.location,
-      salary: args.salary,
-      remoteType: args.remoteType,
-      tags: args.tags || [],
-      notes: args.notes,
-      status: "saved",
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
+    return await insertJob(ctx, user._id, args);
   },
 });
+
+export interface NewJobFields {
+  title: string;
+  companyName: string;
+  companyWebsite?: string;
+  url?: string;
+  location?: string;
+  salary?: string;
+  remoteType?: string;
+  tags?: string[];
+  notes?: string;
+  status?: string;
+}
+
+/** Insert a job for an already authorized user. New jobs start in Saved unless a stage is given. */
+export async function insertJob(ctx: MutationCtx, userId: Id<"users">, fields: NewJobFields) {
+  const now = Date.now();
+  return await ctx.db.insert("jobs", {
+    userId,
+    title: fields.title,
+    companyName: fields.companyName,
+    companyWebsite: normalizeCompanyWebsite(fields.companyWebsite),
+    url: fields.url,
+    location: fields.location,
+    salary: fields.salary,
+    remoteType: fields.remoteType,
+    tags: fields.tags || [],
+    notes: fields.notes,
+    status: fields.status ?? "saved",
+    createdAt: now,
+    updatedAt: now,
+  });
+}
 
 /**
  * Update job status (for drag & drop)

@@ -4,16 +4,9 @@ import { ConvexHttpClient } from "convex/browser";
 import { normalizeCompanyWebsite } from "@orcascout/backend/company-website";
 import { api } from "@orcascout/backend/api";
 import type { Doc, Id } from "@orcascout/backend/dataModel";
+import { stages } from "@orcascout/backend/job-stages";
 
-export const stages = [
-  "saved",
-  "applied",
-  "interview",
-  "offer",
-  "rejected",
-  "ghosted",
-  "archived",
-] as const;
+export { stages };
 export const stageName = (value: string) =>
   value.charAt(0).toUpperCase() + value.slice(1);
 export type Job = Pick<

@@ -12,6 +12,8 @@ Pick up a job application where you left it. Mitos keeps the listing, the people
 2. **Track the application.** Move the card between stages as you apply, interview, or hear back. Open the dashboard to see recent activity or filter the chart by stage.
 3. **Prepare your outreach.** Find the company and its contacts in **Email DB**, preview a résumé in **Resume**, and copy a subject or message from **Templates**.
 
+Let your agents save jobs too. Create a key under **Settings → API keys** and [connect an agent](docs/agents.md) over MCP or HTTP.
+
 Press **⌘K** on macOS or **Ctrl+K** on Windows and Linux to find an application or jump to another page.
 
 ## Run locally

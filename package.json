@@ -11,15 +11,23 @@
   "scripts": {
     "dev": "bun run --cwd frontend/web dev",
     "build": "bun run --cwd frontend/web build",
-    "lint": "oxlint backend frontend/web tooling && bun run lint:tokens",
+    "lint": "oxlint backend frontend/web tooling api && bun run lint:tokens",
     "lint:tokens": "node tooling/check-design-tokens.mjs",
-    "typecheck": "bun run --cwd backend typecheck && bun run --cwd frontend/web typecheck",
-    "check": "bun run lint && bun run typecheck"
+    "typecheck": "bun run --cwd backend typecheck && bun run --cwd frontend/web typecheck && tsc --noEmit -p api/tsconfig.json",
+    "check": "bun run lint && bun run typecheck && bun run test",
+    "test": "bun test"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
     "@shadcn/lint": "0.2.5",
+    "@types/node": "24.19.4",
     "oxlint": "1.96.0",
     "postcss": "8.5.34",
     "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "mcp-handler": "2.6.0",
+    "zod": "4.6.7"
   }
 }
