@@ -17,7 +17,7 @@ Job details open in a side panel with quick actions, but companies, contacts, re
 
 ### Motion
 
-The panel slides in from the right on wide screens and up from the bottom on phones, over a fading backdrop, and slides back out before it unmounts, whether it closes with Escape, the close button, the backdrop, Cancel or a swipe. Switching between details, edit and delete fades the new view and bar label in, and the phone sheet eases to the new height. A linked record that replaces an open panel appears in place. Reduced motion shows every state at once.
+The panel slides in from the right with a light spring and a slight scale on wide screens, or rises from the bottom on phones, over a fading backdrop (about 380 ms). It leaves faster, accelerating away (about 240 ms), before it unmounts, whether it closes with Escape, the close button, the backdrop, Cancel or a swipe. When it opens and when it switches between details, edit and delete, the view's sections rise in one after another out of a slight blur, the footer rises from the bottom edge, the bar label slides in, and the phone sheet eases to its new height. A linked record that replaces an open panel appears in place. Reduced motion shows every state at once.
 
 ### Resume sent
 
