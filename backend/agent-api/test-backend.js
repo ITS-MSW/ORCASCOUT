@@ -40,6 +40,7 @@ export function memoryDb() {
     tables,
     query,
     get: async (...args) => find(id(args)) ?? null,
+    normalizeId: (table, value) => (typeof value === "string" && value.startsWith(table + ":") ? value : null),
     insert: async (table, fields) => {
       const row = { _id: `${table}:${++next}`, _creationTime: next, ...fields };
       rows(table).push(row);
@@ -95,8 +96,13 @@ export function agentRoutes(ctx) {
     "POST /api/v1/jobs": agentApi.create,
     "POST /api/v1/jobs/import": agentApi.importFromListing,
   };
+  // Prefix routes, as in backend/convex/http.ts.
+  const prefixes = { "GET /api/v1/jobs/": agentApi.getOne, "PATCH /api/v1/jobs/": agentApi.update };
   return (request) => {
-    const route = routes[`${request.method} ${new URL(request.url).pathname}`];
+    const { pathname } = new URL(request.url);
+    const route =
+      routes[`${request.method} ${pathname}`] ??
+      Object.entries(prefixes).find(([prefix]) => `${request.method} ${pathname}`.startsWith(prefix))?.[1];
     return route ? route._handler(ctx, request) : new Response("No matching routes found", { status: 404 });
   };
 }
