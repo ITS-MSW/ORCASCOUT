@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -49,6 +50,10 @@ export async function copyText(text: string, done: string) {
   }
 }
 
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// When one panel replaces another (a linked record), the new one appears in place instead of sliding in again.
+let swappedAt = -Infinity;
+
 export function SidePanel({
   label,
   icon,
@@ -71,21 +76,54 @@ export function SidePanel({
 }) {
   const phone = usePhone();
   const labelId = useId();
+  // Mount closed, then open, so the panel slides in; on close, unmount only once it has slid out.
+  const [open, setOpen] = useState(() => performance.now() - swappedAt < 120);
+  const closing = useRef(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setOpen(true));
+    return () => {
+      cancelAnimationFrame(frame);
+      if (!closing.current) swappedAt = performance.now();
+    };
+  }, []);
+
+  // A view switch (details, edit, delete) changes the label and often the sheet's height: ease the height.
+  const popup = useRef<HTMLDivElement>(null);
+  const shown = useRef({ label, height: 0 });
+  useLayoutEffect(() => {
+    const element = popup.current;
+    if (!element) return;
+    const previous = shown.current;
+    const height = element.offsetHeight;
+    shown.current = { label, height };
+    if (previous.label === label || !previous.height || Math.abs(previous.height - height) < 2) return;
+    if (reducedMotion()) return;
+    element.animate([{ height: `${previous.height}px` }, { height: `${height}px` }], {
+      duration: 260,
+      easing: "cubic-bezier(0.2, 1, 0.3, 1)",
+    });
+  });
+
   return (
     <Drawer.Root
-      open
+      open={open}
       swipeDirection={phone ? "down" : "right"}
-      onOpenChange={(open) => {
-        if (!open && !busy) close();
+      onOpenChange={(next) => {
+        if (next || busy) return;
+        closing.current = true;
+        setOpen(false);
+      }}
+      onOpenChangeComplete={(done) => {
+        if (!done && closing.current) close();
       }}
     >
       <Drawer.Portal>
         <Drawer.Backdrop className="job-panel-backdrop" />
         <Drawer.Viewport className="job-panel-viewport">
-          <Drawer.Popup className="job-panel" aria-labelledby={labelledBy ?? labelId}>
+          <Drawer.Popup ref={popup} className="job-panel" aria-labelledby={labelledBy ?? labelId}>
             {phone && <span aria-hidden className="job-panel-handle" />}
             <header className="job-panel-bar">
-              <span className="job-panel-bar-title">
+              <span key={label} className="job-panel-bar-title">
                 {icon}
                 <span id={labelledBy ? undefined : labelId}>{label}</span>
               </span>

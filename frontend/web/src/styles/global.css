@@ -509,7 +509,7 @@
   }
 
   .dock-pill {
-    @apply pointer-events-none absolute start-0 top-0 size-(--dock-size) rounded-full bg-primary;
+    @apply pointer-events-none absolute start-0 top-0 size-(--dock-size) rounded-lg bg-primary;
     --dock-offset: calc(var(--dock-index) * (var(--dock-size) + var(--dock-gap)));
     transform: translateY(var(--dock-offset));
     /* Devl Liquid Segments lead spring, sampled by Motion (520 / 34 / 0.8). */
@@ -598,11 +598,16 @@
     background: --alpha(var(--color-black) / 32%);
     backdrop-filter: blur(4px);
     opacity: calc(1 - var(--drawer-swipe-progress, 0));
-    transition: opacity 450ms cubic-bezier(0.32, 0.72, 0, 1);
+    transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .job-panel-backdrop[data-starting-style],
   .job-panel-backdrop[data-ending-style] {
     opacity: 0;
+  }
+  /* Closing accelerates away, quicker than the opening. */
+  .job-panel-backdrop[data-ending-style] {
+    transition-duration: 220ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
   }
   .job-panel-viewport {
     position: fixed;
@@ -625,11 +630,17 @@
     box-shadow: 0 24px 64px -24px --alpha(var(--color-black) / 32%);
     outline: none;
     transform: translateX(var(--drawer-swipe-movement-x, 0));
-    transition: transform 450ms cubic-bezier(0.32, 0.72, 0, 1);
+    transform-origin: right center;
+    /* A light spring: it settles with a small overshoot. */
+    transition: transform 380ms cubic-bezier(0.2, 1.08, 0.35, 1);
   }
   .job-panel[data-starting-style],
   .job-panel[data-ending-style] {
-    transform: translateX(calc(100% + 0.75rem));
+    transform: translateX(calc(100% + 0.75rem)) scale(0.96);
+  }
+  .job-panel[data-ending-style] {
+    transition-duration: 240ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
   }
   .job-panel[data-swiping] {
     transition-duration: 0ms;
@@ -684,6 +695,43 @@
     padding: 0.75rem 1.25rem;
     border-top: 1px solid var(--border);
     background: var(--muted);
+  }
+  /* Each view's sections cascade in, rising out of a slight blur, when the panel opens
+     and when it switches between details, edit and delete. The footer rises after them. */
+  .job-panel-body > :is(.grid, form) > *,
+  .job-panel-body > :not(.grid, form) {
+    animation: job-panel-rise 260ms cubic-bezier(0.2, 1, 0.3, 1) both;
+  }
+  .job-panel-body > :is(.grid, form) > :nth-child(2) { animation-delay: 30ms; }
+  .job-panel-body > :is(.grid, form) > :nth-child(3) { animation-delay: 60ms; }
+  .job-panel-body > :is(.grid, form) > :nth-child(4) { animation-delay: 90ms; }
+  .job-panel-body > :is(.grid, form) > :nth-child(5) { animation-delay: 120ms; }
+  .job-panel-body > :is(.grid, form) > :nth-child(n + 6) { animation-delay: 150ms; }
+  .job-panel-footer {
+    animation: job-panel-footer-in 260ms 60ms cubic-bezier(0.2, 1, 0.3, 1) both;
+  }
+  .job-panel-bar-title {
+    animation: job-panel-label-in 200ms cubic-bezier(0.2, 1, 0.3, 1) both;
+  }
+  @keyframes job-panel-rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.625rem);
+      filter: blur(4px);
+    }
+  }
+  @keyframes job-panel-footer-in {
+    from {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+  }
+  @keyframes job-panel-label-in {
+    from {
+      opacity: 0;
+      filter: blur(3px);
+      transform: translateX(-0.375rem);
+    }
   }
   .job-panel-title {
     font-family: var(--font-heading);
@@ -901,9 +949,15 @@
       border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
       transform: translateY(var(--drawer-swipe-movement-y, 0));
     }
+    .job-panel {
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
     .job-panel[data-starting-style],
     .job-panel[data-ending-style] {
       transform: translateY(100%);
+    }
+    .job-panel[data-ending-style] {
+      transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
     }
     .job-panel-body {
       padding-inline: 1rem;
@@ -1012,6 +1066,10 @@
     scroll-behavior: auto !important;
     transition-duration: 0s !important;
     animation-duration: 0s !important;
+  }
+  .job-panel-body *,
+  .job-panel-footer {
+    animation-delay: 0s !important;
   }
   /* Show the finished mark instead of drawing it. */
   .logo-loader-mark,

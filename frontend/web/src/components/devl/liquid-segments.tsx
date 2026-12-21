@@ -219,12 +219,12 @@ export function LiquidSegments<T extends string = string>({
     ([lx, lw, tx, tw]: number[]) => {
       const left = Math.min(lx, tx);
       const right = Math.max(lx + lw, tx + tw);
-      return `inset(4px ${Math.max(trackWidth - right, 0)}px 4px ${left}px round 999px)`;
+      return `inset(4px ${Math.max(trackWidth - right, 0)}px 4px ${left}px round var(--radius-lg))`;
     },
   );
 
   const segmentClass = cn(
-    "relative inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-medium [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
+    "relative inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
     size === "sm" ? "h-7 px-3 text-xs" : "h-8 px-3.5 text-sm",
     fullWidth && "flex-1",
   );
@@ -237,7 +237,7 @@ export function LiquidSegments<T extends string = string>({
       {option.count !== undefined && (
         <span
           className={cn(
-            "min-w-5 rounded-full px-1.5 py-px text-center font-mono text-[10px] tabular-nums leading-4",
+            "min-w-5 rounded-md px-1.5 py-px text-center font-mono text-[10px] tabular-nums leading-4",
             selected ? "bg-primary-foreground/16" : "bg-foreground/8",
           )}
         >
@@ -251,7 +251,7 @@ export function LiquidSegments<T extends string = string>({
     <div
       aria-label={links ? undefined : ariaLabel}
       className={cn(
-        "relative isolate inline-flex touch-pan-y select-none rounded-full bg-muted p-1",
+        "relative isolate inline-flex touch-pan-y select-none rounded-xl bg-muted p-1",
         fullWidth && "@container flex w-full",
         className,
       )}
@@ -289,24 +289,33 @@ export function LiquidSegments<T extends string = string>({
       <span
         aria-hidden
         className={cn(
-          "pointer-events-none absolute inset-y-1 left-0 -z-10 w-full [filter:var(--goo-filter)]",
+          "pointer-events-none absolute inset-y-1.5 left-0 -z-10 w-full [filter:var(--goo-filter)]",
           !settled && "hidden",
         )}
         style={{ "--goo-filter": `url(#${filterId})` } as CSSProperties}
       >
         <motion.span
-          className="absolute inset-y-px left-0 w-(--pill-width) translate-x-(--pill-x) rounded-full bg-primary"
+          className="absolute inset-y-px left-0 w-(--pill-width) translate-x-(--pill-x) rounded-lg bg-primary"
           style={
             { "--pill-x": trailLeft, "--pill-width": trailWidth } as MotionStyle
           }
         />
         <motion.span
-          className="absolute inset-y-0 left-0 w-(--pill-width) translate-x-(--pill-x) rounded-full bg-primary"
+          className="absolute inset-y-0 left-0.5 w-[calc(var(--pill-width)-4px)] translate-x-(--pill-x) rounded-lg bg-primary"
           style={
             { "--pill-x": leadLeft, "--pill-width": leadWidth } as MotionStyle
           }
         />
       </span>
+      {/* The goo filter grows and rounds the blob, so it sits 2px inside a crisp copy of the lead that keeps the button radius. */}
+      <motion.span
+        aria-hidden
+        className={cn(
+          "pointer-events-none absolute inset-y-1 left-0 -z-10 w-(--pill-width) translate-x-(--pill-x) rounded-lg bg-primary",
+          !settled && "hidden",
+        )}
+        style={{ "--pill-x": leadLeft, "--pill-width": leadWidth } as MotionStyle}
+      />
       {options.map((option, index) => {
         const checked = index === selectedIndex;
         const itemClass = cn(
