@@ -5,7 +5,9 @@ import { jobsOptions, type DirectoryLink, type Job } from "../../data/jobs";
 import { useWorkspace } from "../../lib/workspace";
 import { SelectGroup, SelectItem, SelectGroupLabel } from "../ui/select";
 import { PickerField } from "./picker-field";
-import { Copy, Mail, User } from "@keyline-icons/react/duotone";
+import { Buildings, Copy, User } from "@keyline-icons/react/duotone";
+import { LogoLoader } from "../animations/logo-loader";
+import { CompanyAvatar } from "./company-avatar";
 import { Button } from "../ui/button";
 import { Dialog, DialogTrigger } from "../ui/dialog";
 import { DirectoryEditor } from "./directory-editor";
@@ -16,6 +18,7 @@ export function JobConnection({ job }: { job: Job }) {
   const directory = useQuery(directoryOptions(store));
   const [creating, setCreating] = useState<DirectoryLink["kind"] | null>(null);
   const panelId = useId();
+  const headingId = useId();
   const [editorBusy, setEditorBusy] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -59,65 +62,74 @@ export function JobConnection({ job }: { job: Job }) {
     }
   }
   return (
-    <section className="grid min-w-0 gap-3 rounded-lg bg-muted/50 p-3 @sm:p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Email DB connection</h3>
+    <section aria-labelledby={headingId} className="job-section">
+      <div className="job-section-heading">
+        <h3 id={headingId}>Linked records</h3>
         <Button
-          size="sm"
-          variant="outline"
+          size="xs"
+          variant="ghost"
           aria-expanded={expanded}
           aria-controls={panelId}
           disabled={busy}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? "Done" : hasLink ? "Manage" : "Link entry"}
+          {expanded ? "Done" : hasLink ? "Change" : "Link entry"}
         </Button>
       </div>
-      {linked.map((entry) => {
-        const Icon = entry.kind === "contact" ? User : Mail;
-        const emails =
-          entry.kind === "contact"
-            ? entry.email
-              ? [entry.email]
-              : []
-            : entry.emails;
-        return (
-          <div key={key(entry)} className="flex min-w-0 items-start gap-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-secondary-foreground">
-              <Icon size={16} aria-hidden />
-            </span>
-            <div className="grid min-w-0 flex-1 gap-0.5">
-              <p className="font-medium wrap-anywhere">{entry.name}</p>
-              {emails.map((email) => (
-                <div key={email} className="flex min-w-0 items-center gap-2">
-                  <span className="min-w-0 text-sm text-muted-foreground wrap-anywhere">
-                    {email}
+      {linked.length > 0 && (
+        <dl className="job-facts">
+          {linked.map((entry) => {
+            const Icon = entry.kind === "contact" ? User : Buildings;
+            const emails =
+              entry.kind === "contact"
+                ? entry.email
+                  ? [entry.email]
+                  : []
+                : entry.emails;
+            return (
+              <div key={key(entry)} className="job-fact">
+                <dt>
+                  <Icon aria-hidden />
+                  {entry.kind === "contact" ? "Contact" : "Company"}
+                </dt>
+                <dd className="grid min-w-0 justify-items-start gap-1.5">
+                  <span className="job-chip">
+                    <CompanyAvatar name={entry.name} className="size-5 rounded-full text-[0.625rem]" />
+                    {entry.name}
                   </span>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={`Copy email ${email}`}
-                    onClick={() => void copy(email)}
-                  >
-                    <Copy aria-hidden />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      })}
-      {(!hasLink || missingLink) && (
-        <p className="text-sm text-muted-foreground">
-          {!hasLink
-            ? "No linked contact or company."
-            : directory.isPending
-              ? "Loading connection…"
-              : directory.isError
-                ? "Could not load the connection."
-                : "Linked entry unavailable."}
-        </p>
+                  {emails.map((email) => (
+                    <span key={email} className="flex min-w-0 items-center gap-1">
+                      <a href={"mailto:" + email} className="min-w-0 text-sm text-link wrap-anywhere">
+                        {email}
+                      </a>
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Copy email ${email}`}
+                        onClick={() => void copy(email)}
+                      >
+                        <Copy aria-hidden />
+                      </Button>
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
       )}
+      {(!hasLink || missingLink) &&
+        (hasLink && directory.isPending ? (
+          <LogoLoader placement="inline" label="Loading linked records" />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {!hasLink
+              ? "Link a contact or company from Email DB to keep their email at hand."
+              : directory.isError
+                ? "Could not load the linked record."
+                : "The linked record is no longer available."}
+          </p>
+        ))}
       {directory.isError && (
         <div>
           <Button
@@ -137,7 +149,7 @@ export function JobConnection({ job }: { job: Job }) {
       >
         <div id={panelId} hidden={!expanded}>
           {expanded && (
-            <div className="grid min-w-0 gap-3">
+            <div className="grid min-w-0 gap-3 rounded-xl border bg-card p-3">
               <PickerField
                 layout="field"
                 label="Contact or company"
