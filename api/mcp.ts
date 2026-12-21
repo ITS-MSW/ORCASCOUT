@@ -410,7 +410,7 @@ export function registerTools(server: Parameters<Parameters<typeof createMcpHand
           text: z.string().min(1).max(resumeLimits.text).optional().describe("The resume's plain text"),
         })
         .refine((value) => Boolean(value.fileId) !== Boolean(value.file), { message: "Send fileId or file, not both." })
-        .meta({ anyOf: [{ required: ["fileId"] }, { required: ["file"] }] }),
+        .meta({ oneOf: [{ required: ["fileId"] }, { required: ["file"] }] }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async (args) => resumeSaved(await callApi(key, "/api/v1/resumes", { method: "POST", body: args })),
@@ -586,7 +586,7 @@ export const forgetCheckedKeys = () => checkedKeys.clear();
 
 const mcp = (key: string) =>
   createMcpHandler((server) => registerTools(server, key), {
-    serverInfo: { name: "mitos", version: "1.2.0" },
+    serverInfo: { name: "mitos", version: "1.2.1" },
     // A stateless server can't push list changes, so it doesn't promise them.
     capabilities: { tools: { listChanged: false } },
     instructions:
@@ -604,6 +604,7 @@ export async function handle(request: Request) {
     return withCors(unauthorized("Add your Mitos API key as Authorization: Bearer mitos_… Create one in Mitos under Settings, API keys."));
 
   let forwarded = request;
+  let streams = true;
   if (request.method === "POST") {
     const raw = await request.text();
     let body: unknown;
@@ -619,11 +620,34 @@ export async function handle(request: Request) {
     // Accept clients that send only one of the two media types the transport asks for.
     const headers = new Headers(request.headers);
     const accept = headers.get("accept") ?? "";
-    if (!accept.includes("application/json") || !accept.includes("text/event-stream"))
-      headers.set("accept", "application/json, text/event-stream");
+    streams = accept.toLowerCase().includes("text/event-stream");
+    if (!accept.includes("application/json") || !streams) headers.set("accept", "application/json, text/event-stream");
     forwarded = new Request(request.url, { method: "POST", headers, body: raw, signal: request.signal });
   }
-  return withCors(await mcp(key)(forwarded));
+  const response = await mcp(key)(forwarded);
+  return withCors(streams ? response : await asJson(response));
+}
+
+/**
+ * A stateless POST answers with one short event stream. A client that didn't ask for
+ * text/event-stream gets the same JSON-RPC message (or batch) as plain application/json.
+ */
+export async function asJson(response: Response) {
+  if (!response.headers.get("content-type")?.toLowerCase().startsWith("text/event-stream")) return response;
+  const messages: unknown[] = [];
+  for (const event of (await response.text()).split(/\r?\n\r?\n/)) {
+    const data = event
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).replace(/^ /, ""))
+      .join("\n");
+    if (data) messages.push(JSON.parse(data));
+  }
+  const headers = new Headers(response.headers);
+  headers.set("content-type", "application/json");
+  headers.delete("content-length");
+  if (!messages.length) return new Response(null, { status: response.status === 200 ? 202 : response.status, headers });
+  return new Response(JSON.stringify(messages.length === 1 ? messages[0] : messages), { status: response.status, headers });
 }
 
 export default { fetch: handle };
