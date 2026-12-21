@@ -5,7 +5,7 @@ import { stages as backendStages, arrangements as backendArrangements } from "..
 import { limits } from "../backend/agent-api/job-input";
 import { resumeLimits as backendResumeLimits } from "../backend/agent-api/resume-input";
 import { templateLimits as backendTemplateLimits } from "../backend/agent-api/template-input";
-import { apiOrigin, arrangements, forgetCheckedKeys, handle, inlineBase64, resumeLimits, stages, templateLimits } from "./mcp";
+import { apiOrigin, arrangements, asJson, forgetCheckedKeys, handle, inlineBase64, resumeLimits, stages, templateLimits } from "./mcp";
 
 // A real MCP client talks to the MCP function, which calls the agent HTTP API
 // routes from backend/convex/agentApi.ts backed by an in-memory database.
@@ -85,7 +85,8 @@ describe("Mitos MCP server", () => {
     expect(byName.get_job.annotations.readOnlyHint).toBe(true);
     expect(byName.update_job.annotations.destructiveHint).toBe(true);
     expect(byName.import_job_from_url.inputSchema.anyOf).toEqual([{ required: ["url"] }, { required: ["text"] }]);
-    expect(byName.add_resume.inputSchema.anyOf).toEqual([{ required: ["fileId"] }, { required: ["file"] }]);
+    expect(byName.add_resume.inputSchema.oneOf).toEqual([{ required: ["fileId"] }, { required: ["file"] }]);
+    expect(byName.add_resume.inputSchema.anyOf).toBeUndefined();
     expect(byName.set_job_status.inputSchema.properties.status.enum).toEqual([...backendStages]);
     expect(byName.set_job_status.inputSchema.required).toEqual(["id", "status"]);
     for (const name of ["list_resumes", "get_resume", "list_templates", "get_template"]) expect(byName[name].annotations.readOnlyHint).toBe(true);
@@ -174,9 +175,23 @@ describe("Mitos MCP server", () => {
     const first = await post(initialize, { Accept: "application/json" });
     expect(first.status).toBe(200);
     expect(first.headers.get("Access-Control-Allow-Origin")).toBe("*");
-    expect(await first.text()).toContain('"listChanged":false');
-    expect((await post(initialize, { Accept: "*/*" })).status).toBe(200);
+    expect(first.headers.get("Content-Type")).toBe("application/json");
+    const json = await first.json();
+    expect(json).toMatchObject({ jsonrpc: "2.0", id: 1, result: { capabilities: { tools: { listChanged: false } } } });
+    const any = await post(initialize, { Accept: "*/*" });
+    expect(any.status).toBe(200);
+    expect(any.headers.get("Content-Type")).toBe("application/json");
+    expect((await any.json()).id).toBe(1);
+    const streamed = await post(initialize, { Accept: "application/json, text/event-stream" });
+    expect(streamed.headers.get("Content-Type")).toStartWith("text/event-stream");
+    expect(await streamed.text()).toStartWith("event: message\n");
+    const listed = await post({ jsonrpc: "2.0", id: 3, method: "tools/list" }, { Accept: "application/json" });
+    expect((await listed.json()).result.tools).toHaveLength(15);
+    const notified = await post({ jsonrpc: "2.0", method: "notifications/initialized" }, { Accept: "application/json" });
+    expect(notified.status).toBe(202);
     expect(apiCalls.filter((call) => call === "GET /api/v1/me")).toHaveLength(1);
+    const batch = await asJson(new Response("event: message\ndata: {\"id\":1}\n\nevent: message\ndata: {\"id\":2}\n\n", { headers: { "Content-Type": "text/event-stream" } }));
+    expect(await batch.json()).toEqual([{ id: 1 }, { id: 2 }]);
     const ping = await post({ jsonrpc: "2.0", id: 2, method: "ping" });
     expect(ping.status).toBe(200);
   });
