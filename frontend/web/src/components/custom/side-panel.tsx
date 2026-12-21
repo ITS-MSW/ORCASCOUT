@@ -99,8 +99,8 @@ export function SidePanel({
     if (previous.label === label || !previous.height || Math.abs(previous.height - height) < 2) return;
     if (reducedMotion()) return;
     element.animate([{ height: `${previous.height}px` }, { height: `${height}px` }], {
-      duration: 320,
-      easing: "cubic-bezier(0.32, 0.72, 0, 1)",
+      duration: 260,
+      easing: "cubic-bezier(0.2, 1, 0.3, 1)",
     });
   });
 
