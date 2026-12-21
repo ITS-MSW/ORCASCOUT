@@ -466,6 +466,7 @@ function CvList({ store }: { store: BoardStore }) {
   for (const job of jobs.data ?? [])
     if (job.cvVersionId) usage.set(job.cvVersionId, (usage.get(job.cvVersionId) ?? 0) + 1);
   return (
+    <>
     <Dialog
       open={uploading}
       onOpenChange={(next) => {
@@ -556,9 +557,6 @@ function CvList({ store }: { store: BoardStore }) {
       {uploading && (
         <CvEditor store={store} operation={{ kind: "upload" }} close={() => setUploading(false)} />
       )}
-      {chosen && (
-        <CvDetails key={chosen.id} store={store} cv={chosen} jobs={jobs.data ?? []} close={() => open()} />
-      )}
       {selected && query.data && !chosen && (
         <output>
           This resume is no longer available.{" "}
@@ -568,5 +566,9 @@ function CvList({ store }: { store: BoardStore }) {
         </output>
       )}
     </Dialog>
+      {chosen && (
+        <CvDetails key={chosen.id} store={store} cv={chosen} jobs={jobs.data ?? []} close={() => open()} />
+      )}
+    </>
   );
 }

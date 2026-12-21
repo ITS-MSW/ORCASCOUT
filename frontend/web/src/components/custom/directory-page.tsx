@@ -73,6 +73,7 @@ function AddressBook() {
   const [busy, setBusy] = useState(false);
   const hasEntries = data.companies.length + data.contacts.length > 0;
   return (
+    <>
     <Dialog
       open={Boolean(editor)}
       onOpenChange={(open) => {
@@ -169,6 +170,15 @@ function AddressBook() {
           }}
         />
       )}
+      {selection && !chosen && (
+        <output>
+          This entry is no longer available.{" "}
+          <Button variant="link" onClick={() => select(null)}>
+            Dismiss
+          </Button>
+        </output>
+      )}
+    </Dialog>
       {chosen && (
         <DirectoryDetails
           key={chosen.kind + chosen.id}
@@ -181,14 +191,6 @@ function AddressBook() {
           onSelect={select}
         />
       )}
-      {selection && !chosen && (
-        <output>
-          This entry is no longer available.{" "}
-          <Button variant="link" onClick={() => select(null)}>
-            Dismiss
-          </Button>
-        </output>
-      )}
-    </Dialog>
+    </>
   );
 }

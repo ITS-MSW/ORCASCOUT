@@ -179,6 +179,7 @@ function TemplateList({ store }: { store: BoardStore }) {
     useIsMutating({ mutationKey: templatesOptions(store).queryKey }) > 0;
   const close = () => setSelection(undefined);
   return (
+    <>
     <Dialog
       open={selection?.kind === "create"}
       onOpenChange={(open) => {
@@ -272,9 +273,10 @@ function TemplateList({ store }: { store: BoardStore }) {
       {selection?.kind === "create" && (
         <TemplateEditor store={store} close={close} />
       )}
+    </Dialog>
       {selected && (
         <TemplateDetails key={selected.id} store={store} row={selected} close={close} />
       )}
-    </Dialog>
+    </>
   );
 }
