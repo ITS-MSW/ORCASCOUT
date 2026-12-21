@@ -1,10 +1,16 @@
 import {
   ArrowUpRight,
+  Bin,
+  Briefcase,
+  Calendar,
+  Copy,
   Download,
   FileText,
   Paperclip,
+  Pen,
   Upload,
 } from "@keyline-icons/react/duotone";
+import { Link, getRouteApi } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useEffect, useId, useRef, useState } from "react";
 import {
@@ -15,7 +21,8 @@ import {
 } from "@tanstack/react-query";
 import type { Id } from "@orcascout/backend/dataModel";
 import { cvAccept, cvExtension, cvFormatHint, cvMime, pdf, docx } from "@orcascout/backend/cv-formats";
-import type { BoardStore } from "../../data/jobs";
+import { jobsOptions, type BoardStore, type Job } from "../../data/jobs";
+import { cvThumbnail } from "../../data/cv-thumbnail";
 import {
   cvsOptions,
   fileType,
@@ -29,25 +36,33 @@ import type { CvVersion } from "../../data/cv-files";
 import { useWorkspace } from "../../lib/workspace";
 import { cn } from "../../lib/utils";
 import { coverTints } from "../../lib/card-palette";
-import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
+import { Button, buttonVariants } from "../ui/button";
 import { Field, FieldDescription, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
-import {
-  Dialog,
-  DialogTrigger,
-  DialogHeader,
-  DialogFooter,
-  DialogPanel,
-  DialogPopup,
-  DialogTitle,
-} from "../ui/dialog";
+import { Dialog, DialogTrigger } from "../ui/dialog";
 import { PageHeading } from "./page-heading";
 import { CvPreview } from "./cv-preview";
 import { LibraryDialog, LibraryField, LibraryMessage } from "./library-fields";
 import { LogoLoader } from "../animations/logo-loader";
+import { CompanyAvatar } from "./company-avatar";
+import { StageBadge } from "./stage-badge";
+import {
+  Facts,
+  MoreMenu,
+  PanelDescription,
+  PanelSection,
+  PanelTitle,
+  SidePanel,
+  SidePanelBody,
+  copyText,
+  type Fact,
+} from "./side-panel";
 
 type Operation =
-  { kind: "upload" } | { kind: "rename" | "remove" | "open"; cv: CvVersion };
+  { kind: "upload" } | { kind: "rename" | "remove"; cv: CvVersion };
+
+const resumeRoute = getRouteApi("/resume");
 
 const uploadDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 const sizeNumber = new Intl.NumberFormat(undefined, {
@@ -83,10 +98,13 @@ function CvEditor({
   store,
   operation,
   close,
+  panel,
 }: {
   store: BoardStore;
   operation: Operation;
   close: () => void;
+  /** Show the form in the resume's details panel. */
+  panel?: { cancel: () => void };
 }) {
   const fileInputId = useId();
   const cv = "cv" in operation ? operation.cv : undefined;
@@ -114,7 +132,11 @@ function CvEditor({
       toast.success(
         remove ? "Resume deleted." : rename ? "Resume renamed." : "Resume uploaded.",
       );
-      await cache.invalidateQueries({ queryKey: cvsOptions(store).queryKey });
+      await Promise.all([
+        cache.invalidateQueries({ queryKey: cvsOptions(store).queryKey }),
+        // A deleted resume comes off the jobs it was sent for.
+        ...(remove ? [cache.invalidateQueries({ queryKey: jobsOptions(store).queryKey })] : []),
+      ]);
       close();
     },
   });
@@ -135,6 +157,7 @@ function CvEditor({
   }
   return (
     <LibraryDialog
+      panel={panel}
       title={
         remove
           ? "Delete resume version?"
@@ -208,16 +231,7 @@ function CvEditor({
   );
 }
 
-function CvDetails({
-  store,
-  cv,
-  edit,
-}: {
-  store: BoardStore;
-  cv: CvVersion;
-  edit: (kind: "rename" | "remove") => void;
-}) {
-  const popup = useRef<HTMLDivElement>(null);
+function useCvFile(store: BoardStore, cv: CvVersion) {
   const [asset, setAsset] = useState<{
     url: string;
     type: string;
@@ -249,86 +263,189 @@ function CvDetails({
       if (url) URL.revokeObjectURL(url);
     };
   }, [store, cv.id, cv.name, cv.hasFile, attempt]);
-  const extension = asset && cvExtension(asset.type);
+  return {
+    asset,
+    failed,
+    retry: () => {
+      setFailed(false);
+      setAttempt((n) => n + 1);
+    },
+  };
+}
+
+function formatName(type: string) {
+  const extension = cvExtension(type);
+  return type === pdf
+    ? "PDF document"
+    : type === docx
+      ? "Word document (.docx)"
+      : type.startsWith("image/") && extension
+        ? extension.toUpperCase() + " image"
+        : "Unknown format";
+}
+
+type CvView = "open" | "rename" | "remove";
+
+function CvDetails({
+  store,
+  cv,
+  jobs,
+  close,
+}: {
+  store: BoardStore;
+  cv: CvVersion;
+  jobs: Job[];
+  close: () => void;
+}) {
+  const [view, setView] = useState<CvView>("open");
+  const titleId = useId();
+  const busy = useIsMutating({ mutationKey: cvsOptions(store).queryKey }) > 0;
+  const { asset, failed, retry } = useCvFile(store, cv);
+  const preview = useQuery({
+    queryKey: ["cv-preview", store.scope, cv.id],
+    enabled: cv.hasFile,
+    queryFn: ({ signal }) => cvThumbnail(store, cv.id, signal),
+    staleTime: Infinity,
+    gcTime: 120_000,
+    retry: false,
+  });
+  const sentFor = jobs.filter((job) => job.cvVersionId === cv.id);
   const image = asset?.type.startsWith("image/");
   const canOpen = asset?.type === pdf || image;
+  const facts: Fact[] = [
+    { icon: <Calendar aria-hidden />, label: "Uploaded", value: <UploadedDate timestamp={cv.createdAt} /> },
+  ];
+  if (asset) {
+    facts.unshift(
+      { icon: <FileText aria-hidden />, label: "File name", value: asset.filename },
+      { icon: <Paperclip aria-hidden />, label: "File size", value: <span className="tabular-nums">{fileSize(asset.bytes)}</span> },
+    );
+  }
   return (
-    <DialogPopup ref={popup} initialFocus={popup}>
-      <DialogHeader>
-        <div className="flex min-w-0 items-start gap-3 pe-6">
-          <DocumentIcon />
-          <div className="min-w-0 space-y-1.5">
-            <DialogTitle>
-              <span className="block max-h-[24dvh] overflow-y-auto wrap-anywhere leading-snug">
-                {cv.name}
-              </span>
-            </DialogTitle>
-            <p className="text-sm text-muted-foreground">
-              Uploaded <UploadedDate timestamp={cv.createdAt} />
-            </p>
-          </div>
-        </div>
-      </DialogHeader>
-      <DialogPanel>
-        {!cv.hasFile ? (
-          <p className="text-sm text-muted-foreground">
-            This version has no attached file.
-          </p>
-        ) : asset ? (
-          <dl className="grid grid-cols-2 gap-4 rounded-lg bg-muted/60 p-3 text-sm">
-            <div>
-              <dt className="text-xs text-muted-foreground">File type</dt>
-              <dd className="mt-1 font-medium">
-                {asset.type === pdf
-                  ? "PDF document"
-                  : asset.type === docx
-                    ? "Word document (.docx)"
-                    : image && extension ? extension.toUpperCase() + " image" : "Unknown format"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">File size</dt>
-              <dd className="mt-1 font-medium tabular-nums">
-                {fileSize(asset.bytes)}
-              </dd>
-            </div>
-          </dl>
-        ) : failed ? (
-          <LibraryMessage
-            retry={() => {
-              setFailed(false);
-              setAttempt((n) => n + 1);
-            }}
-          >
-            Could not open this file. Check your connection and access.
-          </LibraryMessage>
-        ) : (
-          <output>Preparing file…</output>
-        )}
-      </DialogPanel>
-      <DialogFooter>
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:items-center">
-          <Button variant="ghost" onClick={() => edit("remove")}>Delete</Button>
-          <Button variant="outline" onClick={() => edit("rename")}>Rename</Button>
-          {asset && (
-            <>
-              <span aria-hidden className="hidden sm:block sm:flex-1" />
-              <Button
-                variant={canOpen ? "outline" : "default"}
-                render={<a href={asset.url} download={asset.filename} aria-label={"Download " + asset.filename} />}
-              >
-                <Download aria-hidden /> Download
-              </Button>
-              {canOpen && (
-                <Button render={<a href={asset.url} target="_blank" rel="noopener noreferrer" aria-label={image ? "Open image in a new tab" : "Open PDF in a new tab"} />}>
-                  {image ? "Open image" : "Open PDF"} <ArrowUpRight aria-hidden />
-                </Button>
+    <SidePanel
+      label={view === "rename" ? "Rename resume" : view === "remove" ? "Delete resume?" : "Resume"}
+      icon={view === "rename" ? <Pen aria-hidden /> : view === "remove" ? <Bin aria-hidden /> : <FileText aria-hidden />}
+      labelledBy={view === "open" ? titleId : undefined}
+      busy={busy}
+      close={close}
+      actions={
+        view === "open" && (
+          <MoreMenu
+            items={[
+              { label: "Copy name", icon: <Copy aria-hidden />, run: () => void copyText(cv.name, "Name copied.") },
+              { label: "Delete resume", icon: <Bin aria-hidden />, destructive: true, run: () => setView("remove") },
+            ]}
+          />
+        )
+      }
+    >
+      {view === "open" ? (
+        <SidePanelBody key="open">
+          <div className="grid gap-6">
+            {cv.hasFile && (
+              <div className="job-preview">
+                {preview.data?.src ? (
+                  <img src={preview.data.src} alt={"First page of " + cv.name} />
+                ) : preview.data?.message || preview.isError ? (
+                  <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <FileText aria-hidden className="size-5" />
+                    {preview.data?.message ?? "Preview unavailable"}
+                  </span>
+                ) : (
+                  <LogoLoader placement="inline" label="Loading preview" />
+                )}
+              </div>
+            )}
+            <section className="grid gap-3">
+              <div className="grid gap-1">
+                <PanelTitle id={titleId}>{cv.name}</PanelTitle>
+                <PanelDescription>
+                  Uploaded <UploadedDate timestamp={cv.createdAt} />
+                </PanelDescription>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {asset && (
+                  <>
+                    <Badge variant="secondary" size="lg">
+                      {formatName(asset.type)}
+                    </Badge>
+                  </>
+                )}
+                <Badge variant={sentFor.length ? "info" : "outline"} size="lg">
+                  {sentFor.length ? "Sent for " + (sentFor.length === 1 ? "1 job" : sentFor.length + " jobs") : "Not sent yet"}
+                </Badge>
+              </div>
+            </section>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              {asset && canOpen && (
+                <a
+                  href={asset.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                  aria-label={image ? "Open image in a new tab" : "Open PDF in a new tab"}
+                >
+                  <ArrowUpRight aria-hidden />
+                  {image ? "Open image" : "Open PDF"}
+                </a>
               )}
-            </>
-          )}
-        </div>
-      </DialogFooter>
-    </DialogPopup>
+              {asset && (
+                <a
+                  href={asset.url}
+                  download={asset.filename}
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
+                  aria-label={"Download " + asset.filename}
+                >
+                  <Download aria-hidden />
+                  Download
+                </a>
+              )}
+              <Button variant="outline" size="sm" onClick={() => setView("rename")}>
+                <Pen aria-hidden />
+                Rename
+              </Button>
+            </div>
+            {!cv.hasFile ? (
+              <p className="text-sm text-muted-foreground">This version has no attached file.</p>
+            ) : failed ? (
+              <LibraryMessage retry={retry}>Could not open this file. Check your connection and access.</LibraryMessage>
+            ) : null}
+            <PanelSection title="Details">
+              <Facts facts={facts} />
+            </PanelSection>
+            <PanelSection title={sentFor.length ? `Sent for (${sentFor.length})` : "Sent for"}>
+              {sentFor.length ? (
+                <ul className="job-records">
+                  {sentFor.map((job) => (
+                    <li key={job.id} className="job-record">
+                      <CompanyAvatar name={job.companyName} website={job.companyWebsite} className="size-8 rounded-lg text-xs" />
+                      <span className="grid min-w-0">
+                        <Link to="/jobs" search={{ selected: job.id }} className="job-record-link truncate font-medium">
+                          {job.title}
+                        </Link>
+                        <span className="truncate text-muted-foreground">{job.companyName}</span>
+                      </span>
+                      <StageBadge status={job.status} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Choose this resume in a job's panel when you send it, and the job shows here.
+                </p>
+              )}
+            </PanelSection>
+          </div>
+        </SidePanelBody>
+      ) : (
+        <CvEditor
+          store={store}
+          operation={{ kind: view, cv }}
+          panel={{ cancel: () => setView("open") }}
+          close={view === "remove" ? close : () => setView("open")}
+        />
+      )}
+    </SidePanel>
   );
 }
 
@@ -338,13 +455,22 @@ export function CvLibrary() {
 }
 function CvList({ store }: { store: BoardStore }) {
   const query = useQuery(cvsOptions(store));
-  const [operation, setOperation] = useState<Operation>();
+  const jobs = useQuery(jobsOptions(store));
+  const { selected } = resumeRoute.useSearch();
+  const navigate = resumeRoute.useNavigate();
+  const [uploading, setUploading] = useState(false);
   const busy = useIsMutating({ mutationKey: cvsOptions(store).queryKey }) > 0;
+  const open = (id?: string) => void navigate({ search: id ? { selected: id } : {} });
+  const chosen = selected ? query.data?.find((cv) => cv.id === selected) : undefined;
+  const usage = new Map<string, number>();
+  for (const job of jobs.data ?? [])
+    if (job.cvVersionId) usage.set(job.cvVersionId, (usage.get(job.cvVersionId) ?? 0) + 1);
   return (
+    <>
     <Dialog
-      open={Boolean(operation)}
-      onOpenChange={(open) => {
-        if (!open && !busy) setOperation(undefined);
+      open={uploading}
+      onOpenChange={(next) => {
+        if (!next && !busy) setUploading(false);
       }}
     >
       <PageHeading
@@ -353,7 +479,7 @@ function CvList({ store }: { store: BoardStore }) {
           <DialogTrigger
             id="upload-cv"
             render={<Button />}
-            onClick={() => setOperation({ kind: "upload" })}
+            onClick={() => setUploading(true)}
           >
             <Upload aria-hidden /> Upload resume
           </DialogTrigger>
@@ -408,37 +534,41 @@ function CvList({ store }: { store: BoardStore }) {
                 </div>
                 <div className="flex items-center justify-between gap-2 px-3 py-3">
                   <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-                    {cv.hasFile && <Paperclip aria-hidden className="size-4" />}
-                    {cv.hasFile ? "File attached" : "No attachment"}
+                    {cv.hasFile ? <Briefcase aria-hidden className="size-4" /> : <Paperclip aria-hidden className="size-4" />}
+                    {!cv.hasFile
+                      ? "No attachment"
+                      : usage.get(cv.id)
+                        ? "Sent for " + (usage.get(cv.id) === 1 ? "1 job" : usage.get(cv.id) + " jobs")
+                        : "Not sent yet"}
                   </span>
-                  <DialogTrigger
+                  <Button
                     id={"cv-details-" + cv.id}
-                    render={<Button />}
                     aria-label={"View details for " + cv.name}
-                    onClick={() => setOperation({ kind: "open", cv })}
+                    onClick={() => open(cv.id)}
                   >
                     Details
-                  </DialogTrigger>
+                  </Button>
                 </div>
               </li>
             ))}
           </ul>
         </section>
       )}
-      {operation &&
-        (operation.kind === "open" ? (
-          <CvDetails
-            store={store}
-            cv={operation.cv}
-            edit={(kind) => setOperation({ kind, cv: operation.cv })}
-          />
-        ) : (
-          <CvEditor
-            store={store}
-            operation={operation}
-            close={() => setOperation(undefined)}
-          />
-        ))}
+      {uploading && (
+        <CvEditor store={store} operation={{ kind: "upload" }} close={() => setUploading(false)} />
+      )}
+      {selected && query.data && !chosen && (
+        <output>
+          This resume is no longer available.{" "}
+          <Button variant="link" onClick={() => open()}>
+            Dismiss
+          </Button>
+        </output>
+      )}
     </Dialog>
+      {chosen && (
+        <CvDetails key={chosen.id} store={store} cv={chosen} jobs={jobs.data ?? []} close={() => open()} />
+      )}
+    </>
   );
 }

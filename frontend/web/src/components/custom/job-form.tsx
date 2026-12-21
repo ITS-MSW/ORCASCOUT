@@ -2,7 +2,10 @@ import { useRef, useState, type FormEvent } from "react";
 import { ConvexError } from "convex/values";
 import { maxPostingLength } from "@orcascout/backend/job-import-text";
 import { postingSource } from "@orcascout/backend/job-import-source";
+import { useQuery } from "@tanstack/react-query";
 import { previewJob, type JobPreview } from "../../data/job-import";
+import { cvsOptions } from "../../data/cvs";
+import { canOpenLibrary } from "../../data/library-account";
 import type { Job } from "../../data/jobs";
 import { useWorkspace } from "../../lib/workspace";
 import { Button } from "../ui/button";
@@ -11,6 +14,7 @@ import { Input } from "../ui/input";
 import { SelectItem } from "../ui/select";
 import { Textarea } from "../ui/textarea";
 import { PickerField } from "./picker-field";
+import { ResumePicker } from "./job-resume";
 
 export const arrangements: Record<string, string> = {
   remote: "Remote",
@@ -65,6 +69,8 @@ export function JobForm({
   busy: boolean;
 }) {
   const { store } = useWorkspace();
+  const library = canOpenLibrary(store);
+  const resumes = useQuery({ ...cvsOptions(store), enabled: library });
   const [draft, setDraft] = useState(() => toDraft(job));
   const edited = useRef(new Set<keyof Draft>());
   const version = useRef(0);
@@ -242,6 +248,9 @@ export function JobForm({
         {textField("salary")}
       </div>
       {job && textField("url")}
+      {library && (
+        <ResumePicker name="cvVersionId" value={job?.cvVersionId} resumes={resumes.data} />
+      )}
       <Field>
         <FieldLabel>Notes</FieldLabel>
         <Textarea

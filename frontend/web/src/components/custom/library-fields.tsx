@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Input } from "../ui/input";
+import { SidePanelBody, SidePanelFooter } from "./side-panel";
 
 export function LibraryField({
   label,
@@ -57,6 +58,7 @@ export function LibraryDialog({
   error,
   destructive,
   finalFocus,
+  panel,
   children,
 }: {
   title: string;
@@ -66,15 +68,12 @@ export function LibraryDialog({
   error?: string;
   destructive?: boolean;
   finalFocus?: () => HTMLElement | true | null;
+  /** Show the form inside a details panel, whose bar names it, instead of a dialog. */
+  panel?: { cancel: () => void };
   children: ReactNode;
 }) {
   const formId = useId();
-  return (
-    <DialogPopup finalFocus={finalFocus} closeProps={{ disabled: busy }}>
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-      </DialogHeader>
-      <DialogPanel>
+  const form = (
         <form
           id={formId}
           className="grid gap-4"
@@ -92,19 +91,40 @@ export function LibraryDialog({
             </p>
           )}
         </form>
-      </DialogPanel>
+  );
+  const submitButton = (
+    <Button
+      form={formId}
+      type="submit"
+      variant={destructive ? "destructive" : "default"}
+      disabled={busy}
+    >
+      {busy ? "Saving…" : action}
+    </Button>
+  );
+  if (panel)
+    return (
+      <>
+        <SidePanelBody focus={destructive ? "safe" : "field"}>{form}</SidePanelBody>
+        <SidePanelFooter>
+          <Button data-safe-action variant="outline" disabled={busy} onClick={panel.cancel}>
+            Cancel
+          </Button>
+          {submitButton}
+        </SidePanelFooter>
+      </>
+    );
+  return (
+    <DialogPopup finalFocus={finalFocus} closeProps={{ disabled: busy }}>
+      <DialogHeader>
+        <DialogTitle>{title}</DialogTitle>
+      </DialogHeader>
+      <DialogPanel>{form}</DialogPanel>
       <DialogFooter>
         <DialogClose disabled={busy} render={<Button variant="outline" />}>
           Cancel
         </DialogClose>
-        <Button
-          form={formId}
-          type="submit"
-          variant={destructive ? "destructive" : "default"}
-          disabled={busy}
-        >
-          {busy ? "Saving…" : action}
-        </Button>
+        {submitButton}
       </DialogFooter>
     </DialogPopup>
   );

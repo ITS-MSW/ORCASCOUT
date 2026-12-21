@@ -1,4 +1,4 @@
-import type { MutationCtx } from "./_generated/server";
+import type { DatabaseReader, MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { normalizeCompanyWebsite } from "../company-website";
 import { v } from "convex/values";
@@ -155,6 +155,7 @@ export const create = mutation({
     remoteType: v.optional(v.string()),
     tags: v.optional(v.array(v.string())),
     notes: v.optional(v.string()),
+    cvVersionId: v.optional(v.id("cv_versions")),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -168,6 +169,9 @@ export const create = mutation({
       .unique();
 
     if (!user) throw new Error("User not found");
+    if (args.cvVersionId && !(await ownsResume(ctx.db, user._id, args.cvVersionId))) {
+      throw new Error("Resume unavailable");
+    }
 
     return await insertJob(ctx, user._id, args);
   },
@@ -184,6 +188,14 @@ export interface NewJobFields {
   tags?: string[];
   notes?: string;
   status?: string;
+  /** The resume sent for this job. Check that the user owns it before inserting. */
+  cvVersionId?: Id<"cv_versions">;
+}
+
+/** Whether a resume belongs to this user, so a job can name it as the one sent. */
+export async function ownsResume(db: DatabaseReader, userId: Id<"users">, cvVersionId: Id<"cv_versions">) {
+  const cv = await db.get("cv_versions", cvVersionId);
+  return cv?.userId === userId;
 }
 
 /** Insert a job for an already authorized user. New jobs start in Saved unless a stage is given. */
@@ -201,6 +213,7 @@ export async function insertJob(ctx: MutationCtx, userId: Id<"users">, fields: N
     tags: fields.tags || [],
     notes: fields.notes,
     status: fields.status ?? "saved",
+    cvVersionId: fields.cvVersionId,
     createdAt: now,
     updatedAt: now,
   });
@@ -253,6 +266,8 @@ export const update = mutation({
     salary: v.optional(v.string()),
     remoteType: v.optional(v.string()),
     notes: v.optional(v.string()),
+    // The resume sent for this job; null takes it off. Left out, it stays as it is.
+    cvVersionId: v.optional(v.union(v.id("cv_versions"), v.null())),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -272,12 +287,16 @@ export const update = mutation({
       throw new Error("Unauthorized");
     }
 
-    const { id, ...updates } = args;
+    const { id, cvVersionId, ...updates } = args;
     if (updates.companyWebsite !== undefined) {
       updates.companyWebsite = normalizeCompanyWebsite(updates.companyWebsite);
     }
+    if (cvVersionId && !(await ownsResume(ctx.db, user._id, cvVersionId))) {
+      throw new Error("Resume unavailable");
+    }
     await ctx.db.patch(id, {
       ...updates,
+      ...(cvVersionId !== undefined ? { cvVersionId: cvVersionId ?? undefined } : {}),
       updatedAt: Date.now(),
     });
   },

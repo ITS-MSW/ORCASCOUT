@@ -86,6 +86,7 @@ const jobDetails = (job: Job) =>
     job.remoteType && `work mode: ${job.remoteType}`,
     job.salary && `salary: ${job.salary}`,
     job.tags?.length && `tags: ${job.tags.join(", ")}`,
+    job.resumeId && `resume sent: ${job.resumeId}`,
     `updated: ${new Date(job.updatedAt).toISOString()}`,
     job.notes ? `\nnotes:\n${job.notes}` : "notes: none",
   ]
@@ -245,6 +246,7 @@ export function registerTools(server: Parameters<Parameters<typeof createMcpHand
         notes: z.string().max(posting).optional().describe("Job description or the user's notes"),
         tags: z.array(z.string().max(40)).max(20).optional(),
         status: status.optional().describe("Board stage, saved when left out"),
+        resumeId: resumeId.optional().describe("The resume sent for this job, from list_resumes or add_resume"),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
@@ -277,7 +279,7 @@ export function registerTools(server: Parameters<Parameters<typeof createMcpHand
     {
       title: "Update a job",
       description:
-        "Change a saved job: move it to another stage, fix its fields or add to its notes. Only the fields you send change. " +
+        "Change a saved job: move it to another stage, fix its fields, add to its notes or record the resume you sent. Only the fields you send change. " +
         "Send null to clear an optional field. Use appendNotes to add a line without rewriting the notes.",
       inputSchema: z.object({
         id: jobId,
@@ -292,6 +294,7 @@ export function registerTools(server: Parameters<Parameters<typeof createMcpHand
         remoteType: clearable(z.enum(arrangements)),
         notes: clearable(z.string().max(posting)).describe("Replaces all notes"),
         tags: z.array(z.string().max(40)).max(20).optional().describe("Replaces all tags"),
+        resumeId: clearable(resumeId).describe("The resume sent for this job, from list_resumes. null takes it off"),
       }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
@@ -586,7 +589,7 @@ export const forgetCheckedKeys = () => checkedKeys.clear();
 
 const mcp = (key: string) =>
   createMcpHandler((server) => registerTools(server, key), {
-    serverInfo: { name: "mitos", version: "1.2.1" },
+    serverInfo: { name: "mitos", version: "1.3.0" },
     // A stateless server can't push list changes, so it doesn't promise them.
     capabilities: { tools: { listChanged: false } },
     instructions:

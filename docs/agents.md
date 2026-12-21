@@ -66,6 +66,10 @@ curl "$MITOS_API/jobs?q=react%20oujda" -H "Authorization: Bearer $MITOS_API_KEY"
 curl "$MITOS_API/jobs/$JOB_ID" -H "Authorization: Bearer $MITOS_API_KEY"
 curl -X PATCH "$MITOS_API/jobs/$JOB_ID" -H "Authorization: Bearer $MITOS_API_KEY" -H "Content-Type: application/json" \
   -d '{"status":"interview","appendNotes":"Recruiter call on Monday"}'
+
+# Record the resume you sent (null takes it off)
+curl -X PATCH "$MITOS_API/jobs/$JOB_ID" -H "Authorization: Bearer $MITOS_API_KEY" -H "Content-Type: application/json" \
+  -d '{"resumeId":"'"$RESUME_ID"'"}'
 ```
 
 ```sh

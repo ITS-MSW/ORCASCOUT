@@ -4,7 +4,7 @@ import { api } from "@orcascout/backend/api";
 import type { Id } from "@orcascout/backend/dataModel";
 import { queryOptions } from "@tanstack/react-query";
 import { browserCvs, type CvVersion } from "./cv-files";
-import type { BoardStore } from "./jobs";
+import { unlinkLocalResume, type BoardStore } from "./jobs";
 import { usesLibraryFixtures, accountClient } from "./library-account";
 
 export function fileType(file: File) {
@@ -58,7 +58,10 @@ export async function renameCv(store: BoardStore, id: string, name: string) {
   await (await accountClient(store)).mutation(api.cvs.updateCVName, { cvId: id as Id<"cv_versions">, name: name.trim() });
 }
 export async function removeCv(store: BoardStore, id: string) {
-  if (usesLibraryFixtures(store)) return browserCvs.remove(id);
+  if (usesLibraryFixtures(store)) {
+    await browserCvs.remove(id);
+    return unlinkLocalResume(id);
+  }
   await (await accountClient(store)).mutation(api.cvs.deleteCV, { cvId: id as Id<"cv_versions"> });
 }
 

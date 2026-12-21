@@ -12,8 +12,9 @@ export const stageName = (value: string) =>
 export type Job = Pick<
   Doc<"jobs">,
   "title" | "companyName" | "companyWebsite" | "status" | "location" | "createdAt" | "url" | "salary" | "remoteType" | "notes"
-> & Partial<Pick<Doc<"jobs">, "updatedAt" | "appliedAt" | "source">> & { id: string; contactId?: string; emailDbCompanyId?: string };
-export type NewJob = Pick<Job, "title" | "companyName" | "companyWebsite" | "location" | "url" | "salary" | "remoteType" | "notes">;
+> & Partial<Pick<Doc<"jobs">, "updatedAt" | "appliedAt" | "source">> & { id: string; contactId?: string; emailDbCompanyId?: string; cvVersionId?: string };
+/** A job's editable fields. cvVersionId is the resume sent: "" takes it off, and left out it stays as it is. */
+export type NewJob = Pick<Job, "title" | "companyName" | "companyWebsite" | "location" | "url" | "salary" | "remoteType" | "notes" | "cvVersionId">;
 export type DirectoryLink = { kind: "contact" | "company"; id: string };
 export interface BoardStore {
   scope: string;
@@ -73,6 +74,13 @@ export function unlinkLocalDirectoryEntry(kind: DirectoryLink["kind"], id: strin
     localStorage.setItem(localKey, JSON.stringify(jobs.map(job => job[field] === id ? {...job, [field]: undefined} : job)));
   }
 }
+/** Take a deleted browser resume off the jobs that name it, as the backend does for account resumes. */
+export function unlinkLocalResume(cvVersionId: string) {
+  const jobs = localJobs();
+  if (jobs.some(job => job.cvVersionId === cvVersionId)) {
+    localStorage.setItem(localKey, JSON.stringify(jobs.map(job => job.cvVersionId === cvVersionId ? {...job, cvVersionId: undefined} : job)));
+  }
+}
 export const local: BoardStore = {
   scope: "local",
   async list() {
@@ -86,7 +94,7 @@ export const local: BoardStore = {
     localStorage.setItem(
       localKey,
       JSON.stringify([
-        { ...draft, companyWebsite: normalizeCompanyWebsite(draft.companyWebsite), id, status: "saved", createdAt: Date.now() },
+        { ...draft, cvVersionId: draft.cvVersionId || undefined, companyWebsite: normalizeCompanyWebsite(draft.companyWebsite), id, status: "saved", createdAt: Date.now() },
         ...localJobs(),
       ]),
     );
@@ -95,10 +103,11 @@ export const local: BoardStore = {
     changeLocalJob(id, job => ({...job, status, updatedAt: Date.now()}));
   },
   async update(id, draft) {
-    const { companyWebsite, ...fields } = draft;
+    const { companyWebsite, cvVersionId, ...fields } = draft;
     changeLocalJob(id, job => ({
       ...job, ...fields, updatedAt: Date.now(),
       companyWebsite: companyWebsite === undefined ? job.companyWebsite : normalizeCompanyWebsite(companyWebsite),
+      cvVersionId: cvVersionId === undefined ? job.cvVersionId : cvVersionId || undefined,
     }));
   },
   async remove(id) {
@@ -147,15 +156,19 @@ export function accountStore(
     client,
     async list() {
       const rows = await (await client()).query(api.jobs.list, {});
-      return rows.map(({_id, title, companyName, companyWebsite, status, location, createdAt, updatedAt, appliedAt, source, url, salary, notes, remoteType, contactId, emailDbCompanyId}) =>
-        ({id: _id, title, companyName, companyWebsite, status, location, createdAt, updatedAt, appliedAt, source, url, salary, notes, remoteType, contactId, emailDbCompanyId}));
+      return rows.map(({_id, title, companyName, companyWebsite, status, location, createdAt, updatedAt, appliedAt, source, url, salary, notes, remoteType, contactId, emailDbCompanyId, cvVersionId}) =>
+        ({id: _id, title, companyName, companyWebsite, status, location, createdAt, updatedAt, appliedAt, source, url, salary, notes, remoteType, contactId, emailDbCompanyId, cvVersionId}));
     },
-    async create(draft) {
+    async create({ cvVersionId, ...draft }) {
       const convex = await client();
-      await convex.mutation(api.jobs.create, draft);
+      await convex.mutation(api.jobs.create, { ...draft, cvVersionId: (cvVersionId || undefined) as Id<"cv_versions"> | undefined });
     },
-    async update(id, draft) {
-      await (await client()).mutation(api.jobs.update, {id: id as Id<"jobs">, ...draft});
+    async update(id, { cvVersionId, ...draft }) {
+      await (await client()).mutation(api.jobs.update, {
+        id: id as Id<"jobs">, ...draft,
+        // Left out, the resume stays as it is; "" takes it off.
+        ...(cvVersionId === undefined ? {} : { cvVersionId: (cvVersionId || null) as Id<"cv_versions"> | null }),
+      });
     },
     async remove(id) {
       await (await client()).mutation(api.jobs.remove, {id: id as Id<"jobs">});
