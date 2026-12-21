@@ -12,7 +12,7 @@ export const stageName = (value: string) =>
 export type Job = Pick<
   Doc<"jobs">,
   "title" | "companyName" | "companyWebsite" | "status" | "location" | "createdAt" | "url" | "salary" | "remoteType" | "notes"
-> & { id: string; contactId?: string; emailDbCompanyId?: string };
+> & Partial<Pick<Doc<"jobs">, "updatedAt" | "appliedAt" | "source">> & { id: string; contactId?: string; emailDbCompanyId?: string };
 export type NewJob = Pick<Job, "title" | "companyName" | "companyWebsite" | "location" | "url" | "salary" | "remoteType" | "notes">;
 export type DirectoryLink = { kind: "contact" | "company"; id: string };
 export interface BoardStore {
@@ -92,12 +92,12 @@ export const local: BoardStore = {
     );
   },
   async move(id, status) {
-    changeLocalJob(id, job => ({...job, status}));
+    changeLocalJob(id, job => ({...job, status, updatedAt: Date.now()}));
   },
   async update(id, draft) {
     const { companyWebsite, ...fields } = draft;
     changeLocalJob(id, job => ({
-      ...job, ...fields,
+      ...job, ...fields, updatedAt: Date.now(),
       companyWebsite: companyWebsite === undefined ? job.companyWebsite : normalizeCompanyWebsite(companyWebsite),
     }));
   },
@@ -147,8 +147,8 @@ export function accountStore(
     client,
     async list() {
       const rows = await (await client()).query(api.jobs.list, {});
-      return rows.map(({_id, title, companyName, companyWebsite, status, location, createdAt, url, salary, notes, remoteType, contactId, emailDbCompanyId}) =>
-        ({id: _id, title, companyName, companyWebsite, status, location, createdAt, url, salary, notes, remoteType, contactId, emailDbCompanyId}));
+      return rows.map(({_id, title, companyName, companyWebsite, status, location, createdAt, updatedAt, appliedAt, source, url, salary, notes, remoteType, contactId, emailDbCompanyId}) =>
+        ({id: _id, title, companyName, companyWebsite, status, location, createdAt, updatedAt, appliedAt, source, url, salary, notes, remoteType, contactId, emailDbCompanyId}));
     },
     async create(draft) {
       const convex = await client();

@@ -39,7 +39,7 @@ export interface LauncherAction {
 export interface LauncherPage {
   title: string;
   placeholder?: string;
-  emptyMessage?: string;
+  emptyMessage?: ReactNode;
   actions: LauncherAction[];
 }
 
@@ -461,11 +461,11 @@ export function Launcher({
                           transition={spring}
                         >
                           {sections.length === 0 && (
-                            <p className="px-3 py-8 text-center text-muted-foreground text-sm">
+                            <div className="px-3 py-8 text-center text-muted-foreground text-sm">
                               {query
                                 ? `Nothing for “${query}”.`
                                 : page && pages[page]?.emptyMessage}
-                            </p>
+                            </div>
                           )}
                           {sections.map((section) => (
                             <fieldset

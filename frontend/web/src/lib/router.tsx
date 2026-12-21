@@ -3,13 +3,14 @@ import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "../routeTree.gen";
 import { Button } from "../components/ui/button";
 import { guest } from "../data/jobs";
+import { LogoLoader } from "../components/animations/logo-loader";
 export const queryClient = new QueryClient();
 export const router = createRouter({
   routeTree,
   context: { queryClient, store: guest },
   defaultPreload: "intent",
   defaultPreloadDelay: 50,
-  defaultPendingComponent: () => <output aria-live="polite">Loading?</output>,
+  defaultPendingComponent: () => <LogoLoader />,
   defaultPreloadStaleTime: 0,
   defaultErrorComponent: ({ reset }) => (
     <section className="panel">

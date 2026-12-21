@@ -32,6 +32,7 @@ import { Input } from "../ui/input";
 import { LibraryDialog, LibraryField, LibraryMessage } from "./library-fields";
 import { PageHeading } from "./page-heading";
 import { SettingsNavigation } from "./settings-navigation";
+import { LogoLoader } from "../animations/logo-loader";
 
 type Selection = { kind: "create" } | { kind: "edit"; key: ApiKey } | { kind: "revoke"; key: ApiKey };
 
@@ -256,7 +257,7 @@ function KeyList({ store }: { store: BoardStore }) {
             Keys
           </h2>
           {query.isPending ? (
-            <LibraryMessage>Loading your keys…</LibraryMessage>
+            <LogoLoader label="Loading your keys" />
           ) : query.isError ? (
             <LibraryMessage retry={() => void query.refetch()}>Could not load your keys.</LibraryMessage>
           ) : !query.data.length ? (
