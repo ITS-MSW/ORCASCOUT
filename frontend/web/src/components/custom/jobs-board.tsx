@@ -23,8 +23,9 @@ import { Button } from "../ui/button";
 import type { JobFeedback } from "../devl/jobs-pipeline";
 import { LiquidSegments } from "../devl/liquid-segments";
 import { KanbanBoard } from "../devl/kanban-board";
-import { loadEditor, warmEditor as warm } from "./editor-loader";
+import { loadDetails, loadEditor, warmDetails, warmEditor as warm } from "./editor-loader";
 import { PageHeading } from "./page-heading";
+import { LogoLoader } from "../animations/logo-loader";
 
 const JobList = lazy(() =>
   import("../devl/issue-tracker").then((module) => ({
@@ -45,6 +46,7 @@ const useJobsView = create<{ view: View; setView: (view: View) => void }>()(
 
 const jobsRoute = getRouteApi("/jobs");
 const Editor = lazy(loadEditor);
+const Details = lazy(loadDetails);
 
 export function JobsBoard() {
   const { store } = useWorkspace();
@@ -78,6 +80,8 @@ function Board({ store }: { store: BoardStore }) {
       store.move(id, status),
     onSuccess: refresh,
   });
+  // The details panel opens from any card, so fetch it once the board is up.
+  useEffect(warmDetails, []);
   const [feedback, setFeedback] = useState<JobFeedback | null>(null);
   const sequence = useRef(0);
   function markChanged(id: string, offer = false) {
@@ -199,7 +203,7 @@ function Board({ store }: { store: BoardStore }) {
       </div>
 
       {view === "list" ? (
-        <Suspense fallback={<output>Loading applications…</output>}>
+        <Suspense fallback={<LogoLoader label="Loading applications" />}>
           <JobList
             feedback={feedback}
             jobs={cards}
@@ -217,17 +221,24 @@ function Board({ store }: { store: BoardStore }) {
           onMove={moveCard}
         />
       )}
-      {editor && (
-        <Suspense fallback={<output>Opening editor…</output>}>
+      {editor === "new" && (
+        <Suspense fallback={<LogoLoader label="Opening the form" />}>
           <Editor
-            key={editor === "new" ? "new" : editor.id}
-            job={editor === "new" ? undefined : editor}
             close={closeEditor}
             save={async (draft) => {
               await create.mutateAsync(draft);
               if (filter === "Closed") setFilter("All stages");
               toast.success("Job added to Saved.");
             }}
+          />
+        </Suspense>
+      )}
+      {editor && editor !== "new" && (
+        <Suspense fallback={<LogoLoader label="Opening application" />}>
+          <Details
+            key={editor.id}
+            job={editor}
+            close={closeEditor}
             update={async (id, draft) => {
               await store.update(id, draft);
               await refresh();
