@@ -2,7 +2,7 @@
 
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
   "Access-Control-Allow-Headers": "Authorization, Content-Type, X-API-Key",
   "Access-Control-Max-Age": "86400",
 };
@@ -14,6 +14,7 @@ export type ErrorCode =
   | "forbidden"
   | "rate_limited"
   | "invalid_request"
+  | "not_found"
   | "payload_too_large"
   | "import_failed"
   | "incomplete_import"

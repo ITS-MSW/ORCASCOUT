@@ -144,9 +144,10 @@ export function postingSource(raw: string) {
 
 export function requirePostingSource(raw: string) {
   const source = resolvePostingSource(raw);
-  if (typeof source === "string") throw new ListingError(source);
+  if (typeof source === "string") throw new ListingError(source, "unsupported");
   if (source) return source;
   throw new ListingError(
     "This listing site is unsupported. Paste its job description instead.",
+    "unsupported",
   );
 }
