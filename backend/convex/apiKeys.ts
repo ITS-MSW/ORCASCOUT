@@ -2,13 +2,19 @@ import { ConvexError, v } from "convex/values";
 import { action, internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { generateApiKey, hashApiKey, keyStart } from "../agent-api/keys";
+import { generateApiKey, hashApiKey, keyStart, scopes as allScopes } from "../agent-api/keys";
 
 export const maxKeys = 20;
 export const requestsPerMinute = 120;
 const maxNameLength = 60;
 
-const scope = v.union(v.literal("jobs:read"), v.literal("jobs:write"));
+const scope = v.union(...allScopes.map((name) => v.literal(name)));
+
+function uniqueScopes(values: string[]) {
+  const unique = [...new Set(values)];
+  if (!unique.length) throw new ConvexError("Give the key at least one permission.");
+  return unique;
+}
 
 async function viewer(ctx: QueryCtx) {
   const identity = await ctx.auth.getUserIdentity();
@@ -75,8 +81,7 @@ export const store = internalMutation({
     const name = args.name.trim();
     if (!name) throw new ConvexError("Name the key.");
     if (name.length > maxNameLength) throw new ConvexError(`Use a name of at most ${maxNameLength} characters.`);
-    const scopes = [...new Set(args.scopes)];
-    if (!scopes.length) throw new ConvexError("Give the key at least one permission.");
+    const scopes = uniqueScopes(args.scopes);
     const existing = await ctx.db
       .query("api_keys")
       .withIndex("by_user", (q) => q.eq("userId", user._id))
@@ -90,6 +95,19 @@ export const store = internalMutation({
       scopes,
       createdAt: Date.now(),
     });
+  },
+});
+
+/** Change what a key may do. Agents keep the same key, and the change applies to their next request. */
+export const setScopes = mutation({
+  args: { id: v.id("api_keys"), scopes: v.array(scope) },
+  returns: v.null(),
+  handler: async (ctx, { id, scopes }) => {
+    const user = await viewer(ctx);
+    const key = await ctx.db.get("api_keys", id);
+    if (!user || !key || key.userId !== user._id) throw new ConvexError("This key no longer exists.");
+    await ctx.db.patch("api_keys", id, { scopes: uniqueScopes(scopes) });
+    return null;
   },
 });
 
@@ -132,7 +150,7 @@ export const authenticate = internalMutation({
     if (!key || !user)
       return { ok: false as const, status: 401 as const, message: "This API key is not valid. Create a new one in Mitos under Settings, API keys." };
     if (args.scope && !key.scopes.includes(args.scope))
-      return { ok: false as const, status: 403 as const, message: `This key doesn't have the ${args.scope} permission.` };
+      return { ok: false as const, status: 403 as const, message: `This key doesn't have the ${args.scope} permission. Turn it on for this key in Mitos under Settings, API keys.` };
     const now = Date.now();
     const windowStart = now - (now % 60_000);
     const windowCount = key.windowStart === windowStart ? (key.windowCount ?? 0) + 1 : 1;

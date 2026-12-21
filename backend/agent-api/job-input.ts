@@ -5,13 +5,16 @@ import { normalizeCompanyWebsite } from "../company-website";
 import { maxPostingLength } from "../job-import/text";
 import { maxCopiedUrlLength, postingSource } from "../job-import/source";
 import { arrangementKey, arrangements, isStage, stages, type Arrangement, type Stage } from "../job-stages";
+import { InputError, parse, record, tagLimits, tagList, text, type Parsed } from "./input";
+
+export { InputError, type Parsed } from "./input";
 
 export const limits = {
   field: 200,
   url: 2048,
   notes: maxPostingLength,
-  tags: 20,
-  tag: 40,
+  tags: tagLimits.count,
+  tag: tagLimits.length,
   importUrl: maxCopiedUrlLength,
   importText: maxPostingLength,
   listDefault: 50,
@@ -59,41 +62,11 @@ export interface ImportInput {
   status: Stage;
 }
 
-export type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
-
-export class InputError extends Error {}
-
 const jobFields = [
   "title", "companyName", "companyWebsite", "url", "location", "salary", "remoteType", "notes", "tags", "status",
 ] as const;
 const importFields = ["url", "text", "status"] as const;
 const updateFields = [...jobFields, "appendNotes"] as const;
-
-function record(body: unknown, allowed: readonly string[]) {
-  if (!body || typeof body !== "object" || Array.isArray(body))
-    throw new InputError("Send a JSON object.");
-  const fields = body as Record<string, unknown>;
-  const unknown = Object.keys(fields).filter((key) => !allowed.includes(key));
-  if (unknown.length)
-    throw new InputError(`Unknown field ${unknown.join(", ")}. Allowed fields: ${allowed.join(", ")}.`);
-  return fields;
-}
-
-function text(fields: Record<string, unknown>, name: string, max: number, required = false) {
-  const value = fields[name];
-  if (value === undefined || value === null) {
-    if (required) throw new InputError(`${name} is required.`);
-    return;
-  }
-  if (typeof value !== "string") throw new InputError(`${name} must be a string.`);
-  const trimmed = value.trim();
-  if (!trimmed) {
-    if (required) throw new InputError(`${name} is required.`);
-    return;
-  }
-  if (trimmed.length > max) throw new InputError(`${name} must be at most ${max} characters.`);
-  return trimmed;
-}
 
 function webUrl(fields: Record<string, unknown>, name: string, max: number) {
   const value = text(fields, name, max);
@@ -107,21 +80,12 @@ function webUrl(fields: Record<string, unknown>, name: string, max: number) {
   throw new InputError(`${name} must be an http or https URL.`);
 }
 
-function status(fields: Record<string, unknown>): Stage {
+export function status(fields: Record<string, unknown>): Stage {
   const value = fields.status;
   if (value === undefined || value === null) return "saved";
   const normalized = typeof value === "string" ? value.trim().toLowerCase() : value;
   if (!isStage(normalized)) throw new InputError(`status must be one of ${stages.join(", ")}.`);
   return normalized;
-}
-
-function parse<T>(read: () => T): Parsed<T> {
-  try {
-    return { ok: true, value: read() };
-  } catch (error) {
-    if (error instanceof InputError) return { ok: false, message: error.message };
-    throw error;
-  }
 }
 
 function listingUrl(fields: Record<string, unknown>) {
@@ -144,17 +108,6 @@ function arrangement(fields: Record<string, unknown>) {
   if (remote && !remoteType)
     throw new InputError(`remoteType must be one of ${Object.keys(arrangements).join(", ")}.`);
   return remoteType;
-}
-
-function tagList(fields: Record<string, unknown>) {
-  if (fields.tags === undefined || fields.tags === null) return;
-  if (!Array.isArray(fields.tags) || fields.tags.some((tag) => typeof tag !== "string"))
-    throw new InputError("tags must be an array of strings.");
-  const tags = [...new Set((fields.tags as string[]).map((tag) => tag.trim()).filter(Boolean))];
-  if (tags.length > limits.tags) throw new InputError(`Send at most ${limits.tags} tags.`);
-  if (tags.some((tag) => tag.length > limits.tag))
-    throw new InputError(`Each tag must be at most ${limits.tag} characters.`);
-  return tags;
 }
 
 export function parseJobInput(body: unknown): Parsed<JobInput> {
