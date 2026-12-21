@@ -15,6 +15,7 @@ import { jobsOptions, stageName } from "../../data/jobs";
 import { useWorkspace } from "../../lib/workspace";
 import { Launcher, type LauncherAction } from "../devl/launcher";
 import { destinations } from "./navigation";
+import { LogoLoader } from "../animations/logo-loader";
 
 export function WorkspaceLauncher() {
   const { store } = useWorkspace();
@@ -112,7 +113,7 @@ export function WorkspaceLauncher() {
           emptyMessage: jobs.isError
             ? "Could not load applications."
             : jobs.isPending
-              ? "Loading applications…"
+              ? <LogoLoader placement="inline" label="Loading applications" />
               : "No applications yet.",
           actions: (jobs.data ?? []).map((job) => ({
             id: "job-" + job.id,

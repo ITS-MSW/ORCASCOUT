@@ -44,6 +44,7 @@ import {
 import { PageHeading } from "./page-heading";
 import { CvPreview } from "./cv-preview";
 import { LibraryDialog, LibraryField, LibraryMessage } from "./library-fields";
+import { LogoLoader } from "../animations/logo-loader";
 
 type Operation =
   { kind: "upload" } | { kind: "rename" | "remove" | "open"; cv: CvVersion };
@@ -359,7 +360,7 @@ function CvList({ store }: { store: BoardStore }) {
         }
       />
       {query.isPending ? (
-        <LibraryMessage>Loading resumes…</LibraryMessage>
+        <LogoLoader label="Loading resumes" />
       ) : query.isError ? (
         <LibraryMessage retry={() => void query.refetch()}>
           Could not load your resumes.

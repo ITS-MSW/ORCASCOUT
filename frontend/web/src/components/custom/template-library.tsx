@@ -25,6 +25,7 @@ import { LibraryMessage } from "./library-fields";
 import { TemplateEditor } from "./template-editor";
 import { TemplateCard } from "./template-card";
 import { PageHeading } from "./page-heading";
+import { LogoLoader } from "../animations/logo-loader";
 
 type Selection =
   { kind: "create" } | { kind: "detail" | "edit" | "remove"; id: string };
@@ -158,7 +159,7 @@ function TemplateList({ store }: { store: BoardStore }) {
         }
       />
       {query.isPending ? (
-        <LibraryMessage>Loading templates…</LibraryMessage>
+        <LogoLoader label="Loading templates" />
       ) : query.isError ? (
         <LibraryMessage retry={() => void query.refetch()}>
           Could not load your templates.

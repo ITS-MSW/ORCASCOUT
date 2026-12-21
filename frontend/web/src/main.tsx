@@ -6,6 +6,7 @@ import { App } from "./app";
 import { local } from "./data/jobs";
 import { mirageEnabled } from "./lib/browser-workspace";
 import "./styles/global.css";
+import { LogoLoader } from "./components/animations/logo-loader";
 
 const AccountApp = lazy(() => import("./lib/account-app"));
 const Feedback = import.meta.env.DEV
@@ -23,7 +24,7 @@ async function start() {
     workspace = <App account={{ store: local, accountName: "Sam Vale", authMessage: "Account sign-in is unavailable in this workspace." }} />;
   } else if (accountEnabled) {
     workspace = (
-      <Suspense fallback={<output>Loading account…</output>}>
+      <Suspense fallback={<LogoLoader label="Loading your account" />}>
         <AccountApp />
       </Suspense>
     );

@@ -12,6 +12,7 @@ import {
 import { ClerkEntry } from "./clerk-entry";
 import { accountStore, guest } from "../data/jobs";
 import { App } from "../app";
+import { LogoLoader } from "../components/animations/logo-loader";
 function Connected() {
   const { isLoaded, isSignedIn, sessionId } = useAuth();
   const clerk = useClerk();
@@ -26,7 +27,7 @@ function Connected() {
       return clerk.session?.id === sessionId ? token : null;
     });
   }, [clerk, isLoaded, isSignedIn, sessionId]);
-  if (!isLoaded) return <output>Loading account…</output>;
+  if (!isLoaded) return <LogoLoader label="Loading your account" />;
   if (clerk.session?.currentTask && location.pathname !== "/sso-callback")
     return <RedirectToTasks redirectUrl="/jobs" />;
   return (
@@ -72,7 +73,7 @@ export default function AccountApp() {
         signInForceRedirectUrl="/jobs"
         signUpForceRedirectUrl="/jobs"
       >
-        <ClerkLoading><output>Loading account…</output></ClerkLoading>
+        <ClerkLoading><LogoLoader label="Loading your account" /></ClerkLoading>
         <ClerkFailed><UnavailableAccount /></ClerkFailed>
         <ClerkLoaded><Connected /></ClerkLoaded>
       </ClerkProvider>

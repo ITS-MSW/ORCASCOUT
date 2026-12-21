@@ -13,6 +13,7 @@ import { Button } from "../ui/button";
 import { LibraryMessage } from "./library-fields";
 import { PageHeading } from "./page-heading";
 import { SettingsNavigation } from "./settings-navigation";
+import { LogoLoader } from "../animations/logo-loader";
 
 function ProfileForm({
   initial,
@@ -60,7 +61,7 @@ export function ProfileEditor() {
       <>
         <PageHeading title="Profile" />
         {query.isPending ? (
-          <LibraryMessage>Loading your profile…</LibraryMessage>
+          <LogoLoader label="Loading your profile" />
         ) : (
           <LibraryMessage retry={() => void query.refetch()}>
             Could not load your profile.
