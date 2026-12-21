@@ -15,11 +15,14 @@ export function TemplateEditor({
   template,
   remove = false,
   close,
+  panel,
 }: {
   store: BoardStore;
   template?: Template;
   remove?: boolean;
   close: () => void;
+  /** Show the form in the template's details panel. */
+  panel?: { cancel: () => void };
 }) {
   const [title, setTitle] = useState(template?.title ?? "");
   const [subject, setSubject] = useState(template?.subject ?? "");
@@ -62,6 +65,7 @@ export function TemplateEditor({
   });
   return (
     <LibraryDialog
+      panel={panel}
       title={
         remove
           ? "Delete template?"

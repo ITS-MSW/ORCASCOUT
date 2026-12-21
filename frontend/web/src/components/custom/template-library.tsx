@@ -1,5 +1,5 @@
-import { toast } from "sonner";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { Bin, Copy, Mail, Pen, Tag, AlignLeft } from "@keyline-icons/react/duotone";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { Field as FormField, FieldLabel } from "../ui/field";
 import {
@@ -12,108 +12,147 @@ import type { BoardStore } from "../../data/jobs";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Input } from "../ui/input";
-import {
-  Dialog,
-  DialogTrigger,
-  DialogHeader,
-  DialogFooter,
-  DialogPanel,
-  DialogPopup,
-  DialogTitle,
-} from "../ui/dialog";
+import { Badge } from "../ui/badge";
+import { Dialog, DialogTrigger } from "../ui/dialog";
 import { LibraryMessage } from "./library-fields";
 import { TemplateEditor } from "./template-editor";
-import { TemplateCard } from "./template-card";
+import { MessagePreview, TemplateCard } from "./template-card";
+import {
+  Facts,
+  MoreMenu,
+  PanelDescription,
+  PanelSection,
+  PanelTitle,
+  SidePanel,
+  SidePanelBody,
+  copyText,
+} from "./side-panel";
 import { PageHeading } from "./page-heading";
 import { LogoLoader } from "../animations/logo-loader";
 
-type Selection =
-  { kind: "create" } | { kind: "detail" | "edit" | "remove"; id: string };
+type Selection = { kind: "create" } | { kind: "detail"; id: string };
+
+type PanelView = "details" | "edit" | "remove";
 
 function TemplateDetails({
+  store,
   row,
-  edit,
-  remove,
+  close,
 }: {
+  store: BoardStore;
   row: Template;
-  edit: () => void;
-  remove: () => void;
+  close: () => void;
 }) {
-  async function copy(value: string, copied: string) {
-    try {
-      await navigator.clipboard.writeText(value);
-      toast.success(copied);
-    } catch {
-      toast.error(
-        "Clipboard unavailable. Select the text and copy it manually.",
-      );
-    }
-  }
+  const [view, setView] = useState<PanelView>("details");
+  const titleId = useId();
+  const busy = useIsMutating({ mutationKey: templatesOptions(store).queryKey }) > 0;
+  const whole = row.subject ? row.subject + "\n\n" + row.body : row.body;
+  const placeholders = [...new Set(row.body.concat(" ", row.subject ?? "").match(/\{\{[\w .-]+\}\}|\[[\w .-]+\]/gu) ?? [])];
   return (
-    <DialogPopup>
-      <DialogHeader>
-        <DialogTitle><span className="wrap-anywhere">{row.title}</span></DialogTitle>
-      </DialogHeader>
-      <DialogPanel>
-        <div className="grid gap-4">
-          {row.subject && (
-            <section className="grid gap-2">
-              <h3 className="text-sm font-medium">Subject</h3>
-              <p className="select-text wrap-anywhere">{row.subject}</p>
-              <div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    void copy(row.subject ?? "", "Subject copied.")
-                  }
-                >
+    <SidePanel
+      label={view === "edit" ? "Edit template" : view === "remove" ? "Delete template?" : "Template"}
+      icon={view === "edit" ? <Pen aria-hidden /> : view === "remove" ? <Bin aria-hidden /> : <Mail aria-hidden />}
+      labelledBy={view === "details" ? titleId : undefined}
+      busy={busy}
+      close={close}
+      actions={
+        view === "details" && (
+          <MoreMenu
+            items={[
+              ...(row.subject
+                ? [{ label: "Copy subject", icon: <Copy aria-hidden />, run: () => void copyText(row.subject ?? "", "Subject copied.") }]
+                : []),
+              { label: "Copy message", icon: <Copy aria-hidden />, run: () => void copyText(row.body, "Message copied.") },
+              { label: "Delete template", icon: <Bin aria-hidden />, destructive: true, run: () => setView("remove") },
+            ]}
+          />
+        )
+      }
+    >
+      {view === "details" ? (
+        <SidePanelBody key="details">
+          <div className="grid gap-6">
+            <section className="grid gap-3">
+              <span aria-hidden className="grid size-14 place-items-center rounded-2xl border bg-card text-muted-foreground">
+                <Mail className="size-6" />
+              </span>
+              <div className="grid gap-1">
+                <PanelTitle id={titleId}>{row.title}</PanelTitle>
+                {row.subject && <PanelDescription>{row.subject}</PanelDescription>}
+              </div>
+              {row.tags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {row.tags.map((tag) => (
+                    <Badge key={tag} variant="secondary" size="lg">
+                      {tag}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+            </section>
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              <Button variant="outline" size="sm" onClick={() => void copyText(whole, "Template copied.")}>
+                <Copy aria-hidden />
+                Copy all
+              </Button>
+              {row.subject && (
+                <Button variant="outline" size="sm" onClick={() => void copyText(row.subject ?? "", "Subject copied.")}>
+                  <Copy aria-hidden />
                   Copy subject
                 </Button>
-              </div>
-            </section>
-          )}
-          <section className="grid gap-2">
-            <h3 className="text-sm font-medium">Message</h3>
-            <p className="select-text whitespace-pre-wrap wrap-anywhere">
-              {row.body}
-            </p>
-            <div>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => void copy(row.body, "Message copied.")}
-              >
+              )}
+              <Button variant="outline" size="sm" onClick={() => void copyText(row.body, "Message copied.")}>
+                <Copy aria-hidden />
                 Copy message
               </Button>
+              <Button variant="outline" size="sm" onClick={() => setView("edit")}>
+                <Pen aria-hidden />
+                Edit
+              </Button>
             </div>
-          </section>
-          {row.tags.length > 0 && (
-            <p className="text-sm text-muted-foreground wrap-anywhere">
-              {row.tags.join(" · ")}
-            </p>
-          )}
-        </div>
-      </DialogPanel>
-      <DialogFooter>
-        <Button
-          onClick={() =>
-            void copy(
-              row.subject ? row.subject + "\n\n" + row.body : row.body,
-              "Template copied.",
-            )
-          }
-        >
-          Copy all
-        </Button>
-        <Button variant="outline" onClick={edit}>
-          Edit template
-        </Button>
-        <Button variant="ghost" onClick={remove}>
-          Delete
-        </Button>
-      </DialogFooter>
-    </DialogPopup>
+            {row.subject && (
+              <PanelSection title="Subject">
+                <p className="job-message">
+                  <MessagePreview text={row.subject} />
+                </p>
+              </PanelSection>
+            )}
+            <PanelSection title="Message">
+              <p className="job-message">
+                <MessagePreview text={row.body} />
+              </p>
+            </PanelSection>
+            {placeholders.length > 0 && (
+              <PanelSection title="Fill in before sending">
+                <div className="flex flex-wrap gap-1.5">
+                  {placeholders.map((part) => (
+                    <Badge key={part} variant="outline" size="lg">
+                      {part}
+                    </Badge>
+                  ))}
+                </div>
+              </PanelSection>
+            )}
+            <PanelSection title="Details">
+              <Facts
+                facts={[
+                  { icon: <Tag aria-hidden />, label: "Placeholders", value: placeholders.length || "None" },
+                  { icon: <AlignLeft aria-hidden />, label: "Length", value: `${row.body.trim().split(/\s+/u).filter(Boolean).length} words` },
+                ]}
+              />
+            </PanelSection>
+          </div>
+        </SidePanelBody>
+      ) : (
+        <TemplateEditor
+          store={store}
+          template={row}
+          remove={view === "remove"}
+          panel={{ cancel: () => setView("details") }}
+          close={view === "remove" ? close : () => setView("details")}
+        />
+      )}
+    </SidePanel>
   );
 }
 
@@ -140,8 +179,9 @@ function TemplateList({ store }: { store: BoardStore }) {
     useIsMutating({ mutationKey: templatesOptions(store).queryKey }) > 0;
   const close = () => setSelection(undefined);
   return (
+    <>
     <Dialog
-      open={Boolean(selection && (selection.kind === "create" || selected))}
+      open={selection?.kind === "create"}
       onOpenChange={(open) => {
         if (!open && !busy) close();
       }}
@@ -233,22 +273,10 @@ function TemplateList({ store }: { store: BoardStore }) {
       {selection?.kind === "create" && (
         <TemplateEditor store={store} close={close} />
       )}
-      {selected && selection?.kind === "detail" && (
-        <TemplateDetails
-          row={selected}
-          edit={() => setSelection({ kind: "edit", id: selected.id })}
-          remove={() => setSelection({ kind: "remove", id: selected.id })}
-        />
-      )}
-      {selected &&
-        (selection?.kind === "edit" || selection?.kind === "remove") && (
-          <TemplateEditor
-            store={store}
-            template={selected}
-            remove={selection.kind === "remove"}
-            close={close}
-          />
-        )}
     </Dialog>
+      {selected && (
+        <TemplateDetails key={selected.id} store={store} row={selected} close={close} />
+      )}
+    </>
   );
 }

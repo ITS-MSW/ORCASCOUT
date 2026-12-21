@@ -7,7 +7,6 @@ import { coverTints, paletteIndex } from "../../lib/card-palette";
 import { copyEmail } from "../../lib/copy-email";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
-import { DialogTrigger } from "../ui/dialog";
 import { CompanyAvatar } from "./company-avatar";
 
 const contactDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -66,7 +65,7 @@ export function DirectoryCard({ entry, employer, contactCount, jobCount, search,
             <Button size="icon-sm" variant="ghost" aria-label={"Copy " + email} title="Copy email address" onClick={() => void copyAddress()}><Copy aria-hidden /></Button>
           </div>
         ) : <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Mail aria-hidden className="size-4" />No email saved</span>}
-        <DialogTrigger id={detailsId} render={<Button size="sm" />} aria-label={"Details for " + entry.name} onClick={() => select(entry)}>Details</DialogTrigger>
+        <Button id={detailsId} size="sm" aria-label={"Details for " + entry.name} onClick={() => select(entry)}>Details</Button>
       </div>
     </li>
   );

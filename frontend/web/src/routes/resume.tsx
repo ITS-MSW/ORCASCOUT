@@ -5,6 +5,8 @@ import { CvLibrary } from "../components/custom/cv-library";
 import { cvsOptions } from "../data/cvs";
 
 export const Route = createFileRoute("/resume")({
+  validateSearch: (search): { selected?: string } =>
+    typeof search.selected === "string" && search.selected ? { selected: search.selected } : {},
   loader: ({ context }) => {
     if (canOpenLibrary(context.store)) return context.queryClient.prefetchQuery(cvsOptions(context.store));
   },

@@ -587,7 +587,8 @@
   }
 }
 
-/* Job details: a side panel on wide screens, a bottom sheet on phones. */
+/* Details panels for jobs, Email DB entries, resumes and templates:
+   a side panel on wide screens, a bottom sheet on phones. */
 @layer components {
   .job-panel-backdrop {
     position: fixed;
@@ -793,6 +794,64 @@
     border-radius: var(--radius-md);
     background: var(--card);
     font-weight: 500;
+  }
+  .job-records {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .job-record {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+  }
+  .job-record:has(.job-record-link:hover) {
+    background: var(--muted);
+  }
+  .job-record-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .job-record-link:focus-visible {
+    outline: none;
+  }
+  .job-record:has(.job-record-link:focus-visible) {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .job-preview {
+    display: grid;
+    place-items: center;
+    height: 16rem;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--muted);
+  }
+  .job-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+  .job-message {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-lg);
+    background: var(--muted);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
   }
   .job-notes {
     padding: 0.75rem 1rem;

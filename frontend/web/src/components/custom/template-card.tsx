@@ -3,10 +3,9 @@ import type { Template } from "../../data/templates";
 import { coverTints, paletteIndex } from "../../lib/card-palette";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
-import { DialogTrigger } from "../ui/dialog";
 
 // Keep manual placeholders verbatim when displaying and copying a message.
-function MessagePreview({ text }: { text: string }) {
+export function MessagePreview({ text }: { text: string }) {
   const parts = text.split(/(\{\{[\w .-]+\}\}|\[[\w .-]+\])/gu);
   return parts.map((part, index) =>
     index % 2 ? (
@@ -58,14 +57,15 @@ export function TemplateCard({ row, open }: { row: Template; open: () => void })
           </p>
         </div>
         <div className="justify-self-end">
-          <DialogTrigger
+          <Button
             id={triggerId}
-            render={<Button size="sm" variant="outline" />}
+            size="sm"
+            variant="outline"
             aria-label={"Open " + row.title}
             onClick={open}
           >
             Open template <ArrowUpRight aria-hidden />
-          </DialogTrigger>
+          </Button>
         </div>
       </div>
     </li>
