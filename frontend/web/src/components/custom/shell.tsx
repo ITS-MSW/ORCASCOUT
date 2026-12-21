@@ -88,7 +88,7 @@ export function Shell() {
                   to={to}
                   aria-label={label}
                   className={cn(
-                    "relative grid size-(--dock-size) shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar",
+                    "relative grid size-(--dock-size) shrink-0 place-items-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar",
                     activePage === to
                       ? "text-primary-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground",
