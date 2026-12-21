@@ -2,8 +2,13 @@
 // Only the SHA-256 hash of a key is stored; the plain key is shown once.
 
 export const keyPrefix = "mitos_";
-export const scopes = ["jobs:read", "jobs:write"] as const;
+export const scopes = [
+  "jobs:read", "jobs:write", "resumes:read", "resumes:write", "templates:read", "templates:write",
+] as const;
 export type Scope = (typeof scopes)[number];
+
+export const isScope = (value: unknown): value is Scope =>
+  typeof value === "string" && (scopes as readonly string[]).includes(value);
 
 const secretBytes = 32;
 const pattern = /^mitos_[A-Za-z0-9_-]{43}$/;

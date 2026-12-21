@@ -3,11 +3,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ConvexError } from "convex/values";
 import { toast } from "sonner";
 import {
+  accessScopes,
   agentEndpoints,
   apiKeysOptions,
   createApiKey,
+  keyAccess,
   revokeApiKey,
+  setApiKeyScopes,
   type ApiKey,
+  type ApiKeyAccess,
 } from "../../data/api-keys";
 import type { BoardStore } from "../../data/jobs";
 import { useWorkspace } from "../../lib/workspace";
@@ -29,9 +33,42 @@ import { LibraryDialog, LibraryField, LibraryMessage } from "./library-fields";
 import { PageHeading } from "./page-heading";
 import { SettingsNavigation } from "./settings-navigation";
 
-type Selection = { kind: "create" } | { kind: "revoke"; key: ApiKey };
+type Selection = { kind: "create" } | { kind: "edit"; key: ApiKey } | { kind: "revoke"; key: ApiKey };
 
-const scopeLabels: Record<string, string> = { "jobs:write": "Add and update jobs", "jobs:read": "Read jobs" };
+const scopeLabels: Record<string, string> = {
+  "jobs:write": "Add and update jobs",
+  "jobs:read": "Read jobs",
+  "resumes:read": "Read resumes",
+  "resumes:write": "Add and rename resumes",
+  "templates:read": "Read templates",
+  "templates:write": "Add and edit templates",
+};
+
+const accessChoices: { name: keyof ApiKeyAccess; label: string }[] = [
+  { name: "readJobs", label: "Read your saved jobs" },
+  { name: "resumes", label: "Read and add resumes" },
+  { name: "templates", label: "Read and add templates" },
+];
+
+function AccessFields({ access, change }: { access: ApiKeyAccess; change: (access: ApiKeyAccess) => void }) {
+  const id = useId();
+  return (
+    <fieldset className="grid gap-3">
+      <legend className="mb-3 text-sm font-medium">Permissions</legend>
+      <p className="text-sm text-muted-foreground">Every key can add jobs and update them.</p>
+      {accessChoices.map(({ name, label }) => (
+        <div key={name} className="flex items-center gap-2 text-sm">
+          <Checkbox
+            id={id + name}
+            checked={access[name]}
+            onCheckedChange={(checked) => change({ ...access, [name]: checked === true })}
+          />
+          <label htmlFor={id + name}>{label}</label>
+        </div>
+      ))}
+    </fieldset>
+  );
+}
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 async function copy(value: string, copied: string) {
@@ -67,7 +104,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function KeyRow({ row, revoke }: { row: ApiKey; revoke: () => void }) {
+function KeyRow({ row, edit, revoke }: { row: ApiKey; edit: () => void; revoke: () => void }) {
   return (
     <li className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-card-foreground">
       <div className="grid min-w-0 gap-1">
@@ -87,21 +124,25 @@ function KeyRow({ row, revoke }: { row: ApiKey; revoke: () => void }) {
           {row.lastUsedAt ? "Last used " + dateTime.format(row.lastUsedAt) : "Never used"}
         </p>
       </div>
-      <Button size="sm" variant="destructive-outline" onClick={revoke}>
-        Revoke
-      </Button>
+      <div className="flex gap-2">
+        <Button size="sm" variant="outline" onClick={edit}>
+          Edit permissions
+        </Button>
+        <Button size="sm" variant="destructive-outline" onClick={revoke}>
+          Revoke
+        </Button>
+      </div>
     </li>
   );
 }
 
 function CreateKey({ store, close }: { store: BoardStore; close: () => void }) {
   const [name, setName] = useState("");
-  const [read, setRead] = useState(true);
+  const [access, setAccess] = useState<ApiKeyAccess>({ readJobs: true, resumes: true, templates: true });
   const [secret, setSecret] = useState<string>();
-  const readId = useId();
   const cache = useQueryClient();
   const mutation = useMutation({
-    mutationFn: () => createApiKey(store, name, read ? ["jobs:write", "jobs:read"] : ["jobs:write"]),
+    mutationFn: () => createApiKey(store, name, accessScopes(access)),
     onSuccess: (key) => {
       setSecret(key);
       void cache.invalidateQueries({ queryKey: apiKeysOptions(store).queryKey });
@@ -133,10 +174,32 @@ function CreateKey({ store, close }: { store: BoardStore; close: () => void }) {
       submit={() => mutation.mutate()}
     >
       <LibraryField label="Name" value={name} onChange={setName} placeholder="Grok bot" required />
-      <div className="flex items-center gap-2 text-sm">
-        <Checkbox id={readId} checked={read} onCheckedChange={(checked) => setRead(checked === true)} />
-        <label htmlFor={readId}>Also let it read your saved jobs</label>
-      </div>
+      <AccessFields access={access} change={setAccess} />
+    </LibraryDialog>
+  );
+}
+
+function EditKey({ store, row, close }: { store: BoardStore; row: ApiKey; close: () => void }) {
+  const [access, setAccess] = useState(() => keyAccess(row.scopes));
+  const cache = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: () => setApiKeyScopes(store, row.id, accessScopes(access)),
+    onSuccess: async () => {
+      await cache.invalidateQueries({ queryKey: apiKeysOptions(store).queryKey });
+      toast.success("Permissions saved");
+      close();
+    },
+  });
+  return (
+    <LibraryDialog
+      title={`Permissions for ${row.name}`}
+      action="Save permissions"
+      busy={mutation.isPending}
+      error={mutation.error ? failure(mutation.error, "Could not save the permissions. Try again.") : undefined}
+      submit={() => mutation.mutate()}
+    >
+      <AccessFields access={access} change={setAccess} />
+      <p className="text-sm text-muted-foreground">Agents keep the same key. The change applies to their next request.</p>
     </LibraryDialog>
   );
 }
@@ -201,13 +264,19 @@ function KeyList({ store }: { store: BoardStore }) {
           ) : (
             <ul aria-label="API keys" className="grid min-w-0 gap-3">
               {query.data.map((row) => (
-                <KeyRow key={row.id} row={row} revoke={() => setSelection({ kind: "revoke", key: row })} />
+                <KeyRow
+                  key={row.id}
+                  row={row}
+                  edit={() => setSelection({ kind: "edit", key: row })}
+                  revoke={() => setSelection({ kind: "revoke", key: row })}
+                />
               ))}
             </ul>
           )}
         </section>
       </div>
       {selection?.kind === "create" && <CreateKey store={store} close={close} />}
+      {selection?.kind === "edit" && <EditKey store={store} row={selection.key} close={close} />}
       {selection?.kind === "revoke" && <RevokeKey store={store} row={selection.key} close={close} />}
     </Dialog>
   );
