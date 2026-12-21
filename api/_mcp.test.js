@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { agentRoutes, createKey, signedInUser } from "../backend/agent-api/test-backend.js";
+import { agentRoutes, allScopes, createKey, signedInUser } from "../backend/agent-api/test-backend.js";
 import { stages as backendStages, arrangements as backendArrangements } from "../backend/job-stages";
 import { limits } from "../backend/agent-api/job-input";
-import { apiOrigin, arrangements, forgetCheckedKeys, handle, stages } from "./mcp";
+import { resumeLimits as backendResumeLimits } from "../backend/agent-api/resume-input";
+import { templateLimits as backendTemplateLimits } from "../backend/agent-api/template-input";
+import { apiOrigin, arrangements, forgetCheckedKeys, handle, inlineBase64, resumeLimits, stages, templateLimits } from "./mcp";
 
 // A real MCP client talks to the MCP function, which calls the agent HTTP API
 // routes from backend/convex/agentApi.ts backed by an in-memory database.
@@ -12,7 +14,7 @@ const apiCalls = [];
 
 beforeAll(async () => {
   account = await signedInUser();
-  ({ key } = await createKey(account.ctx, "Claude"));
+  ({ key } = await createKey(account.ctx, "Claude", allScopes));
   const routes = agentRoutes(account.ctx);
   mitos = Bun.serve({
     port: 0,
@@ -53,6 +55,10 @@ describe("Mitos MCP server", () => {
     expect(stages).toEqual([...backendStages]);
     expect(arrangements).toEqual(Object.keys(backendArrangements));
     expect(limits.field).toBe(200);
+    expect(resumeLimits).toEqual({ name: backendResumeLimits.name, text: backendResumeLimits.text });
+    expect(templateLimits).toEqual({ title: backendTemplateLimits.title, subject: backendTemplateLimits.subject, body: backendTemplateLimits.body });
+    // An inline file must fit in a Vercel Function request body (4.5 MB).
+    expect(inlineBase64 + backendResumeLimits.text * 4).toBeLessThan(4.5 * 1000 * 1000);
     expect(apiOrigin({ NEXT_PUBLIC_CONVEX_URL: "https://happy-otter-123.convex.cloud" })).toBe("https://happy-otter-123.convex.site");
     expect(apiOrigin({ MITOS_API_URL: "https://api.example.com/", NEXT_PUBLIC_CONVEX_URL: "x" })).toBe("https://api.example.com");
   });
@@ -69,12 +75,20 @@ describe("Mitos MCP server", () => {
     const client = await connect(key);
     expect(client.getServerCapabilities().tools.listChanged).toBe(false);
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual(["create_job", "get_job", "import_job_from_url", "list_jobs", "update_job"]);
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      "add_resume", "create_job", "create_template", "get_job", "get_resume", "get_template", "import_job_from_url",
+      "list_jobs", "list_resumes", "list_templates", "set_job_status", "start_resume_upload", "update_job", "update_resume",
+      "update_template",
+    ]);
     const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]));
     expect(byName.list_jobs.annotations.readOnlyHint).toBe(true);
     expect(byName.get_job.annotations.readOnlyHint).toBe(true);
     expect(byName.update_job.annotations.destructiveHint).toBe(true);
     expect(byName.import_job_from_url.inputSchema.anyOf).toEqual([{ required: ["url"] }, { required: ["text"] }]);
+    expect(byName.add_resume.inputSchema.anyOf).toEqual([{ required: ["fileId"] }, { required: ["file"] }]);
+    expect(byName.set_job_status.inputSchema.properties.status.enum).toEqual([...backendStages]);
+    expect(byName.set_job_status.inputSchema.required).toEqual(["id", "status"]);
+    for (const name of ["list_resumes", "get_resume", "list_templates", "get_template"]) expect(byName[name].annotations.readOnlyHint).toBe(true);
     await client.close();
   });
 
@@ -167,12 +181,81 @@ describe("Mitos MCP server", () => {
     expect(ping.status).toBe(200);
   });
 
+  test("moves a job to another stage with a note", async () => {
+    const client = await connect(key);
+    const created = await client.callTool({ name: "create_job", arguments: { title: "Designer", companyName: "Globex" } });
+    const id = created.structuredContent.job.id;
+    const moved = await client.callTool({ name: "set_job_status", arguments: { id, status: "applied", note: "Applied with the design resume" } });
+    expect(moved.content[0].text).toBe(`Moved Designer at Globex to applied. id: ${id}`);
+    const row = account.db.tables.jobs.find((job) => job._id === id);
+    expect([row.status, row.notes]).toEqual(["applied", "Applied with the design resume"]);
+    const wrong = await client.callTool({ name: "set_job_status", arguments: { id, status: "hired" } });
+    expect(wrong.isError).toBe(true);
+    await client.close();
+  });
+
+  test("adds, lists, reads and renames resumes", async () => {
+    const client = await connect(key);
+    const pdf = Buffer.from("%PDF-1.7\n% mcp resume\n%%EOF\n");
+    const added = await client.callTool({
+      name: "add_resume",
+      arguments: { name: "Frontend 2026", file: { base64: pdf.toString("base64"), filename: "cv.pdf" }, text: "Ada Lovelace, frontend engineer" },
+    });
+    expect(added.isError).toBeFalsy();
+    const id = added.structuredContent.resume.id;
+    expect(added.content[0].text).toBe(`Added the resume Frontend 2026. id: ${id}`);
+    const again = await client.callTool({ name: "add_resume", arguments: { name: "Copy", file: { base64: pdf.toString("base64") } } });
+    expect(again.content[0].text).toContain("already in the Resume library as Frontend 2026");
+
+    const listed = await client.callTool({ name: "list_resumes", arguments: {} });
+    expect(listed.content[0].text).toBe(`1 resume, newest first:\n- Frontend 2026 (pdf, 1 KB, text saved) | id: ${id}`);
+    const read = await client.callTool({ name: "get_resume", arguments: { id } });
+    expect(read.content[0].text).toContain("text:\nAda Lovelace, frontend engineer");
+    expect(read.content[0].text).toContain("download: https://files.example/");
+
+    const renamed = await client.callTool({ name: "update_resume", arguments: { id, name: "Frontend 2027", text: null } });
+    expect(renamed.content[0].text).toBe(`Updated the resume Frontend 2027. id: ${id}`);
+    expect(renamed.structuredContent.resume.hasText).toBe(false);
+
+    const upload = await client.callTool({ name: "start_resume_upload", arguments: {} });
+    expect(upload.content[0].text).toContain("curl -X POST 'https://upload.example/");
+    expect(upload.structuredContent.expiresInSeconds).toBe(3600);
+    const both = await client.callTool({ name: "add_resume", arguments: { name: "x", fileId: "a", file: { base64: "AA" } } });
+    expect(both.isError).toBe(true);
+    const notResume = await client.callTool({ name: "add_resume", arguments: { name: "x", file: { base64: Buffer.from("hello").toString("base64") } } });
+    expect(notResume.isError).toBe(true);
+    expect(notResume.content[0].text).toContain("Send a resume file");
+    await client.close();
+  });
+
+  test("creates, searches, reads and edits message templates", async () => {
+    const client = await connect(key);
+    const created = await client.callTool({
+      name: "create_template",
+      arguments: { title: "Thank you", subject: "After our call", body: "Hi [Name], thank you for the call.", tags: ["interview"] },
+    });
+    const id = created.structuredContent.template.id;
+    expect(created.content[0].text).toBe(`Saved the template Thank you. id: ${id}`);
+    expect(created.structuredContent.template.body).toBeUndefined();
+    const listed = await client.callTool({ name: "list_templates", arguments: { query: "call", tags: ["interview"] } });
+    expect(listed.content[0].text).toBe(`1 template, newest first:\n- Thank you | subject: After our call | tags: interview | id: ${id}`);
+    const read = await client.callTool({ name: "get_template", arguments: { id } });
+    expect(read.content[0].text).toContain("body:\nHi [Name], thank you for the call.");
+    const edited = await client.callTool({ name: "update_template", arguments: { id, subject: null, body: "Hi [Name], thanks again." } });
+    expect(edited.content[0].text).toBe(`Updated the template Thank you. id: ${id}`);
+    expect(account.db.tables.email_templates[0].body).toBe("Hi [Name], thanks again.");
+    expect(account.db.tables.email_templates[0].subject).toBeUndefined();
+    await client.close();
+  });
+
   test("reports API errors as tool errors the agent can read", async () => {
     const { key: writeOnly } = await createKey(account.ctx, "Writer", ["jobs:write"]);
     const client = await connect(writeOnly);
     const denied = await client.callTool({ name: "list_jobs", arguments: {} });
     expect(denied.isError).toBe(true);
     expect(denied.content[0].text).toContain("jobs:read");
+    const noResumes = await client.callTool({ name: "add_resume", arguments: { name: "x", fileId: "_storage:1" } });
+    expect(noResumes.content[0].text).toContain("resumes:write permission. Turn it on for this key in Mitos under Settings, API keys.");
     await client.close();
   });
 });

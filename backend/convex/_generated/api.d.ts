@@ -9,6 +9,8 @@
  */
 
 import type * as agentApi from "../agentApi.js";
+import type * as agentResumes from "../agentResumes.js";
+import type * as agentTemplates from "../agentTemplates.js";
 import type * as ai from "../ai.js";
 import type * as aiUsage from "../aiUsage.js";
 import type * as apiKeys from "../apiKeys.js";
@@ -29,6 +31,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   agentApi: typeof agentApi;
+  agentResumes: typeof agentResumes;
+  agentTemplates: typeof agentTemplates;
   ai: typeof ai;
   aiUsage: typeof aiUsage;
   apiKeys: typeof apiKeys;
