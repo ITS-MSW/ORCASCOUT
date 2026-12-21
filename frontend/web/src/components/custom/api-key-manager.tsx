@@ -31,7 +31,7 @@ import { SettingsNavigation } from "./settings-navigation";
 
 type Selection = { kind: "create" } | { kind: "revoke"; key: ApiKey };
 
-const scopeLabels: Record<string, string> = { "jobs:write": "Add jobs", "jobs:read": "Read jobs" };
+const scopeLabels: Record<string, string> = { "jobs:write": "Add and update jobs", "jobs:read": "Read jobs" };
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 async function copy(value: string, copied: string) {

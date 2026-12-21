@@ -25,7 +25,7 @@ export function readIndeedPage(html: string, listing: string, id: string) {
         )) ||
       (el.name === "form" && a.id === "challenge-form")
     )
-      throw new ListingError(indeedDenied);
+      throw new ListingError(indeedDenied, "blocked");
     if (el.name === "script" && a.type?.toLowerCase() === "application/ld+json")
       blocks.push(DomUtils.textContent(el));
     if (
@@ -43,7 +43,7 @@ export function readIndeedPage(html: string, listing: string, id: string) {
           DomUtils.textContent(el).trim(),
         ))
     )
-      throw new ListingError(indeedUnavailable);
+      throw new ListingError(indeedUnavailable, "not_found");
   }
   const descriptions = nodes.filter(
     (el) => el.attribs.id === "jobDescriptionText",

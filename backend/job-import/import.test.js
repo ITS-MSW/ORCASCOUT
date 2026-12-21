@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readPublicJob, boundedText } from "./fetch";
-import { checkedLookup, publicAddress } from "./public-http";
+import { EventEmitter } from "node:events";
+import { checkedLookup, publicAddress, publicHop } from "./public-http";
 import { enrichPublicJob } from "./gemini";
 import { parsePostingText } from "./text";
 import { preview } from "../convex/jobImport";
@@ -112,9 +113,29 @@ describe("public listing preview", () => {
       "<article><h1>Sign in</h1>Job description</article>",
       '<script type="application/ld+json">[{"@type":"JobPosting"},{"@type":"JobPosting"}]</script>',
     ]) {
-      await expect(
-        readPublicJob(listing, async () => ({ text: html })),
-      ).rejects.toThrow();
+      const failure = await readPublicJob(listing, async () => ({
+        text: html,
+      })).catch((error) => error);
+      expect(failure.message).toContain("couldn't find a job listing");
+      expect(failure.problem).toBe("unreadable");
+    }
+  });
+
+  test("any site's bot check or dead link says so instead of a generic failure", async () => {
+    for (const [statusCode, headers, problem] of [
+      [403, { "cf-mitigated": "challenge" }, "blocked"],
+      [503, { "cf-mitigated": "challenge" }, "blocked"],
+      [401, {}, "blocked"],
+      [404, {}, "not_found"],
+    ]) {
+      const request = (_url, _options, respond) => {
+        respond({ statusCode, headers, destroy() {} });
+        return new EventEmitter();
+      };
+      const failure = await readPublicJob(listing, (...args) =>
+        publicHop(...args, request),
+      ).catch((error) => error);
+      expect(failure.problem).toBe(problem);
     }
   });
 
