@@ -15,6 +15,10 @@ Job details open in a side panel with quick actions, but companies, contacts, re
 - **Resume:** a large first-page preview, name, upload date, file type and how many jobs it was sent for. Quick actions: Open PDF or image, Download, Rename. Details (file name, size, uploaded) and the jobs it was sent for. Menu: copy name, delete. Cards on the Resume page say "Sent for N jobs" in place of "File attached". `/resume?selected=<id>` opens a resume's panel.
 - **Template:** title, subject, tags. Quick actions: Copy all, Copy subject, Copy message, Edit. Subject and message with placeholders highlighted, the placeholders to fill and the length. Menu: copy subject, copy message, delete.
 
+### Motion
+
+The panel slides in from the right on wide screens and up from the bottom on phones, over a fading backdrop, and slides back out before it unmounts, whether it closes with Escape, the close button, the backdrop, Cancel or a swipe. Switching between details, edit and delete fades the new view and bar label in, and the phone sheet eases to the new height. A linked record that replaces an open panel appears in place. Reduced motion shows every state at once.
+
 ### Resume sent
 
 A job's panel has a Resume sent section with the resume's name and upload date, linking to its panel, and a picker to change or clear it. The add and edit forms carry the same picker. Deleting a resume takes it off its jobs; the jobs stay.
@@ -25,4 +29,5 @@ Backend: `jobs.create` takes `cvVersionId`, `jobs.update` takes `cvVersionId` (`
 
 - Open a company, a contact, a resume and a template on desktop and at 390 px in both themes. Edit and cancel, edit and save, cancel a delete. Close with Escape, the close button and a swipe; focus returns to the card.
 - Choose a resume in a job's panel, see it after reload, change it in Edit, clear it. The resume's panel lists the job; deleting the resume clears it from the job.
+- Open and close each panel and switch to Edit and back: the panel and the view ease in and out instead of snapping. With reduced motion on they change at once.
 - `bun test backend/job-resume.test.js`, `bun run check` and `bun run build`.

@@ -509,7 +509,7 @@
   }
 
   .dock-pill {
-    @apply pointer-events-none absolute start-0 top-0 size-(--dock-size) rounded-full bg-primary;
+    @apply pointer-events-none absolute start-0 top-0 size-(--dock-size) rounded-lg bg-primary;
     --dock-offset: calc(var(--dock-index) * (var(--dock-size) + var(--dock-gap)));
     transform: translateY(var(--dock-offset));
     /* Devl Liquid Segments lead spring, sampled by Motion (520 / 34 / 0.8). */
@@ -598,11 +598,16 @@
     background: --alpha(var(--color-black) / 32%);
     backdrop-filter: blur(4px);
     opacity: calc(1 - var(--drawer-swipe-progress, 0));
-    transition: opacity 450ms cubic-bezier(0.32, 0.72, 0, 1);
+    transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .job-panel-backdrop[data-starting-style],
   .job-panel-backdrop[data-ending-style] {
     opacity: 0;
+  }
+  /* Opening eases in over the base timing; closing leaves a little quicker. */
+  .job-panel-backdrop[data-ending-style],
+  .job-panel[data-ending-style] {
+    transition-duration: 360ms;
   }
   .job-panel-viewport {
     position: fixed;
@@ -625,7 +630,7 @@
     box-shadow: 0 24px 64px -24px --alpha(var(--color-black) / 32%);
     outline: none;
     transform: translateX(var(--drawer-swipe-movement-x, 0));
-    transition: transform 450ms cubic-bezier(0.32, 0.72, 0, 1);
+    transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .job-panel[data-starting-style],
   .job-panel[data-ending-style] {
@@ -684,6 +689,21 @@
     padding: 0.75rem 1.25rem;
     border-top: 1px solid var(--border);
     background: var(--muted);
+  }
+  /* Switching between details, edit and delete fades the new view in. */
+  .job-panel-body,
+  .job-panel-footer,
+  .job-panel-bar-title {
+    animation: job-panel-view-in 280ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+  .job-panel-bar-title {
+    animation-duration: 200ms;
+  }
+  @keyframes job-panel-view-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.375rem);
+    }
   }
   .job-panel-title {
     font-family: var(--font-heading);
