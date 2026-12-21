@@ -74,11 +74,9 @@ function AddressBook() {
   const hasEntries = data.companies.length + data.contacts.length > 0;
   return (
     <Dialog
-      open={Boolean(editor || chosen)}
+      open={Boolean(editor)}
       onOpenChange={(open) => {
-        if (open || busy) return;
-        if (editor) setEditor(null);
-        else select(null);
+        if (!open && !busy) setEditor(null);
       }}
     >
       <PageHeading
@@ -160,19 +158,18 @@ function AddressBook() {
             </ul>
           </section>
         ))}
-      {editor && (!selection || chosen) && (
+      {editor && (
         <DirectoryEditor
           kind={editor}
-          entry={chosen || undefined}
           busy={busy}
           setBusy={setBusy}
           onSaved={(id) => {
-            select({ kind: editor, id });
             setEditor(null);
+            select({ kind: editor, id });
           }}
         />
       )}
-      {chosen && !editor && (
+      {chosen && (
         <DirectoryDetails
           key={chosen.kind + chosen.id}
           entry={chosen}
@@ -181,20 +178,13 @@ function AddressBook() {
           directory={data}
           jobs={jobs}
           onClose={() => select(null)}
-          onEdit={() => setEditor(chosen.kind)}
           onSelect={select}
         />
       )}
       {selection && !chosen && (
         <output>
           This entry is no longer available.{" "}
-          <Button
-            variant="link"
-            onClick={() => {
-              select(null);
-              setEditor(null);
-            }}
-          >
+          <Button variant="link" onClick={() => select(null)}>
             Dismiss
           </Button>
         </output>

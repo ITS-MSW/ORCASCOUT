@@ -3,13 +3,9 @@ import {
   useId,
   useRef,
   useState,
-  useSyncExternalStore,
   type FormEvent,
-  type ReactNode,
 } from "react";
-import { Drawer } from "@base-ui/react/drawer";
 import { Select as SelectParts } from "@base-ui/react/select";
-import { toast } from "sonner";
 import {
   ArrowUpRight,
   Briefcase,
@@ -24,19 +20,16 @@ import {
   Link,
   MapPin,
   MoneyBag,
-  MoreHorizontal,
   Pen,
   Signpost,
   StickyNote,
   StickyNotePlus,
   Bin,
-  X,
 } from "@keyline-icons/react/duotone";
 import { parseCompanyWebsite } from "@orcascout/backend/company-website";
 import { cn } from "@/lib/utils";
 import { Badge } from "../ui/badge";
 import { Button, buttonVariants } from "../ui/button";
-import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { SelectItem, SelectPopup } from "../ui/select";
 import { Textarea } from "../ui/textarea";
 import { stageAppearance } from "../devl/jobs-pipeline";
@@ -44,35 +37,27 @@ import { stages, stageName, type Job, type NewJob } from "../../data/jobs";
 import { CompanyAvatar } from "./company-avatar";
 import { JobConnection } from "./job-connection";
 import { JobForm, arrangements } from "./job-form";
+import { JobResume } from "./job-resume";
+import { StageBadge } from "./stage-badge";
+import {
+  Facts,
+  MoreMenu,
+  PanelDescription,
+  PanelSection,
+  PanelTitle,
+  SidePanel,
+  SidePanelBody,
+  SidePanelFooter,
+  ago,
+  copyText,
+  fullDate,
+  type Fact,
+} from "./side-panel";
 
 type View = "details" | "edit" | "delete";
-type BadgeVariant = "secondary" | "info" | "warning" | "success" | "error" | "outline";
-
-const stageBadge: Record<string, BadgeVariant> = {
-  saved: "secondary",
-  applied: "info",
-  interview: "warning",
-  offer: "success",
-  rejected: "error",
-};
 const progressStages = ["saved", "applied", "interview", "offer"] as const;
 const closedStages = new Set(["rejected", "ghosted", "archived"]);
 
-const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
-const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-function ago(time: number, now: number) {
-  // A change saved after the panel opened is still "just now", never in the future.
-  const minutes = Math.round(Math.min(0, time - now) / 60_000);
-  if (minutes === 0) return "just now";
-  if (Math.abs(minutes) < 60) return relative.format(minutes, "minute");
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return relative.format(hours, "hour");
-  const days = Math.round(hours / 24);
-  if (Math.abs(days) < 30) return relative.format(days, "day");
-  const months = Math.round(days / 30);
-  if (Math.abs(months) < 12) return relative.format(months, "month");
-  return relative.format(Math.round(days / 365), "year");
-}
 function listingUrl(value?: string) {
   if (!value) return undefined;
   try {
@@ -82,15 +67,6 @@ function listingUrl(value?: string) {
     return undefined;
   }
 }
-
-const phoneQuery = "(max-width: 640px)";
-function subscribePhone(onChange: () => void) {
-  const query = matchMedia(phoneQuery);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-const usePhone = () =>
-  useSyncExternalStore(subscribePhone, () => matchMedia(phoneQuery).matches);
 
 function draftOf(job: Job): NewJob {
   return {
@@ -118,12 +94,10 @@ export default function JobDetails({
   update: (id: string, draft: NewJob) => Promise<void>;
   remove: (id: string) => Promise<void>;
 }) {
-  const phone = usePhone();
   const [view, setView] = useState<View>("details");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const formId = useId();
-  const body = useRef<HTMLDivElement>(null);
 
   async function run(action: () => Promise<void>) {
     if (busy) return;
@@ -141,16 +115,6 @@ export default function JobDetails({
     setError("");
     setView(next);
   }
-  useEffect(() => {
-    body.current?.scrollTo({ top: 0 });
-    const target =
-      view === "edit"
-        ? body.current?.querySelector<HTMLElement>('input[name="title"]')
-        : view === "delete"
-          ? body.current?.querySelector<HTMLElement>("[data-safe-action]")
-          : null;
-    target?.focus({ preventScroll: true });
-  }, [view]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -165,6 +129,8 @@ export default function JobDetails({
       remoteType: val("remoteType"),
       salary: val("salary"),
       notes: val("notes"),
+      // Present only when the resume picker is on the form and ready.
+      cvVersionId: data.has("cvVersionId") ? val("cvVersionId") : undefined,
     };
     if (!draft.title || !draft.companyName) {
       setError("Enter a role and company.");
@@ -184,185 +150,107 @@ export default function JobDetails({
     });
   }
 
-  const title =
-    view === "edit"
-      ? "Edit application"
-      : view === "delete"
-        ? "Delete application?"
-        : "Application";
-  return (
-    <Drawer.Root
-      open
-      swipeDirection={phone ? "down" : "right"}
-      onOpenChange={(open) => {
-        if (!open && !busy) close();
-      }}
-    >
-      <Drawer.Portal>
-        <Drawer.Backdrop className="job-panel-backdrop" />
-        <Drawer.Viewport className="job-panel-viewport">
-          <Drawer.Popup className="job-panel" aria-labelledby={formId + "title"}>
-            {phone && <span aria-hidden className="job-panel-handle" />}
-            <header className="job-panel-bar">
-              <span className="job-panel-bar-title">
-                {view === "details" ? (
-                  <Briefcase aria-hidden />
-                ) : view === "edit" ? (
-                  <Pen aria-hidden />
-                ) : (
-                  <Bin aria-hidden />
-                )}
-                <span id={view === "details" ? undefined : formId + "title"}>{title}</span>
-              </span>
-              {view === "details" && (
-                <MoreActions job={job} onDelete={() => show("delete")} />
-              )}
-              <Drawer.Close
-                aria-label="Close"
-                disabled={busy}
-                render={<Button variant="ghost" size="icon-sm" />}
-              >
-                <X aria-hidden />
-              </Drawer.Close>
-            </header>
-            <div ref={body} className="job-panel-body">
-              {view === "details" ? (
-                <Details
-                  job={job}
-                  edit={() => show("edit")}
-                  titleId={formId + "title"}
-                  busy={busy}
-                  move={(status) =>
-                    run(async () => {
-                      await move(job.id, status);
-                    })
-                  }
-                  addNote={(note) =>
-                    run(async () => {
-                      const notes = [job.notes?.trim(), note].filter(Boolean).join("\n\n");
-                      await update(job.id, { ...draftOf(job), notes });
-                    })
-                  }
-                />
-              ) : view === "edit" ? (
-                <JobForm id={formId} job={job} submit={submit} busy={busy} />
-              ) : (
-                <div className="grid gap-4">
-                  <div className="job-summary">
-                    <p className="font-medium wrap-anywhere">
-                      {job.title} at {job.companyName}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      This application, its notes and its links will be removed from your board.
-                    </p>
-                  </div>
-                </div>
-              )}
-              {error && (
-                <p role="alert" className="text-sm text-destructive-foreground">
-                  {error}
-                </p>
-              )}
-            </div>
-            {view !== "details" && (
-              <footer className="job-panel-footer">
-                <Button
-                  data-safe-action
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => show("details")}
-                >
-                  Cancel
-                </Button>
-                {view === "edit" ? (
-                  <Button form={formId} type="submit" disabled={busy}>
-                    {busy ? "Saving…" : "Save changes"}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="destructive"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        await remove(job.id);
-                        close();
-                      })
-                    }
-                  >
-                    Delete application
-                  </Button>
-                )}
-              </footer>
-            )}
-          </Drawer.Popup>
-        </Drawer.Viewport>
-      </Drawer.Portal>
-    </Drawer.Root>
-  );
-}
-
-function MoreActions({ job, onDelete }: { job: Job; onDelete: () => void }) {
-  const [open, setOpen] = useState(false);
   const listing = listingUrl(job.url);
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={<Button variant="ghost" size="icon-sm" />}
-        aria-label="More actions"
-        title="More actions"
-      >
-        <MoreHorizontal aria-hidden />
-      </PopoverTrigger>
-      <PopoverPopup align="end">
-        <div className="grid min-w-44 gap-0.5">
-          {listing && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setOpen(false);
-                void copyText(listing.href, "Posting link copied.");
-              }}
-            >
-              <Copy aria-hidden />
-              Copy posting link
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setOpen(false);
-              void copyText(`${job.title} · ${job.companyName}`, "Role and company copied.");
-            }}
-          >
-            <Briefcase aria-hidden />
-            Copy role and company
-          </Button>
-          <Button
-            variant="destructive-outline"
-            size="sm"
-            onClick={() => {
-              setOpen(false);
-              onDelete();
-            }}
-          >
-            <Bin aria-hidden />
-            Delete application
-          </Button>
-        </div>
-      </PopoverPopup>
-    </Popover>
+  const errorLine = error && (
+    <p role="alert" className="text-sm text-destructive-foreground">
+      {error}
+    </p>
   );
-}
-
-async function copyText(text: string, done: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success(done);
-  } catch {
-    toast.error("Could not copy. Select the text to copy it.");
-  }
+  return (
+    <SidePanel
+      label={view === "edit" ? "Edit application" : view === "delete" ? "Delete application?" : "Application"}
+      icon={view === "details" ? <Briefcase aria-hidden /> : view === "edit" ? <Pen aria-hidden /> : <Bin aria-hidden />}
+      labelledBy={view === "details" ? formId + "title" : undefined}
+      busy={busy}
+      close={close}
+      actions={
+        view === "details" && (
+          <MoreMenu
+            items={[
+              ...(listing
+                ? [{ label: "Copy posting link", icon: <Copy aria-hidden />, run: () => void copyText(listing.href, "Posting link copied.") }]
+                : []),
+              {
+                label: "Copy role and company",
+                icon: <Briefcase aria-hidden />,
+                run: () => void copyText(`${job.title} · ${job.companyName}`, "Role and company copied."),
+              },
+              { label: "Delete application", icon: <Bin aria-hidden />, destructive: true, run: () => show("delete") },
+            ]}
+          />
+        )
+      }
+    >
+      {view === "details" ? (
+        <SidePanelBody key="details">
+          <Details
+            job={job}
+            edit={() => show("edit")}
+            titleId={formId + "title"}
+            busy={busy}
+            move={(status) =>
+              run(async () => {
+                await move(job.id, status);
+              })
+            }
+            addNote={(note) =>
+              run(async () => {
+                const notes = [job.notes?.trim(), note].filter(Boolean).join("\n\n");
+                await update(job.id, { ...draftOf(job), notes });
+              })
+            }
+            setResume={(cvVersionId) =>
+              run(async () => {
+                await update(job.id, { ...draftOf(job), cvVersionId });
+              })
+            }
+          />
+          {errorLine}
+        </SidePanelBody>
+      ) : (
+        <>
+          <SidePanelBody key={view} focus={view === "edit" ? "field" : "safe"}>
+            {view === "edit" ? (
+              <JobForm id={formId} job={job} submit={submit} busy={busy} />
+            ) : (
+              <div className="job-summary">
+                <p className="font-medium wrap-anywhere">
+                  {job.title} at {job.companyName}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  This application, its notes and its links will be removed from your board.
+                </p>
+              </div>
+            )}
+            {errorLine}
+          </SidePanelBody>
+          <SidePanelFooter>
+            <Button data-safe-action variant="outline" disabled={busy} onClick={() => show("details")}>
+              Cancel
+            </Button>
+            {view === "edit" ? (
+              <Button form={formId} type="submit" disabled={busy}>
+                {busy ? "Saving…" : "Save changes"}
+              </Button>
+            ) : (
+              <Button
+                variant="destructive"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await remove(job.id);
+                    close();
+                  })
+                }
+              >
+                Delete application
+              </Button>
+            )}
+          </SidePanelFooter>
+        </>
+      )}
+    </SidePanel>
+  );
 }
 
 function Details({
@@ -372,6 +260,7 @@ function Details({
   busy,
   move,
   addNote,
+  setResume,
 }: {
   job: Job;
   edit: () => void;
@@ -379,6 +268,7 @@ function Details({
   busy: boolean;
   move: (status: string) => Promise<void>;
   addNote: (note: string) => Promise<void>;
+  setResume: (cvVersionId: string) => Promise<void>;
 }) {
   const [now] = useState(() => Date.now());
   const [noting, setNoting] = useState(false);
@@ -386,13 +276,12 @@ function Details({
   const listing = listingUrl(job.url);
   const website = parseCompanyWebsite(job.companyWebsite);
   const stage = stageAppearance(job.status);
-  const StageIcon = stage.icon;
   const arrangement =
     arrangements[job.remoteType ?? ""] ?? job.remoteType ?? undefined;
   const updated =
     job.updatedAt && job.updatedAt - job.createdAt > 60_000 ? job.updatedAt : undefined;
 
-  const facts: { icon: ReactNode; label: string; value: ReactNode }[] = [
+  const facts: Fact[] = [
     {
       icon: <Buildings aria-hidden />,
       label: "Company",
@@ -461,18 +350,13 @@ function Details({
           className="size-14 rounded-2xl text-lg"
         />
         <div className="grid gap-1">
-          <Drawer.Title id={titleId} className="job-panel-title">
-            {job.title}
-          </Drawer.Title>
-          <Drawer.Description className="text-sm text-muted-foreground wrap-anywhere">
+          <PanelTitle id={titleId}>{job.title}</PanelTitle>
+          <PanelDescription>
             {[job.companyName, job.location].filter(Boolean).join(" · ")}
-          </Drawer.Description>
+          </PanelDescription>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <Badge variant={stageBadge[job.status] ?? "outline"} size="lg">
-            <StageIcon aria-hidden />
-            {stageName(job.status)}
-          </Badge>
+          <StageBadge status={job.status} size="lg" />
           {arrangement && (
             <Badge variant="outline" size="lg">
               {arrangement}
@@ -553,22 +437,9 @@ function Details({
         </p>
       </section>
 
-      <section className="job-section" aria-labelledby={notesId + "details"}>
-        <div className="job-section-heading">
-          <h3 id={notesId + "details"}>Details</h3>
-        </div>
-        <dl className="job-facts">
-          {facts.map(({ icon, label, value }) => (
-            <div key={label} className="job-fact">
-              <dt>
-                {icon}
-                {label}
-              </dt>
-              <dd className="wrap-anywhere">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <PanelSection title="Details">
+        <Facts facts={facts} />
+      </PanelSection>
 
       <section className="job-section" aria-labelledby={notesId + "heading"}>
         <div className="job-section-heading">
@@ -602,6 +473,8 @@ function Details({
           )}
         </div>
       </section>
+
+      <JobResume job={job} busy={busy} save={setResume} />
 
       <JobConnection job={job} />
 

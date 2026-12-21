@@ -28,6 +28,7 @@ import { SelectItem } from "../ui/select";
 import { PickerField } from "./picker-field";
 import { Textarea } from "../ui/textarea";
 import { Button } from "../ui/button";
+import { SidePanelBody, SidePanelFooter } from "./side-panel";
 
 function Field({
   name,
@@ -80,12 +81,15 @@ export function DirectoryEditor({
   onSaved,
   busy,
   setBusy,
+  panel,
 }: {
   kind: DirectoryEntry["kind"];
   entry?: DirectoryEntry;
   onSaved: (id: string) => void;
   busy: boolean;
   setBusy: (busy: boolean) => void;
+  /** Edit inside a details panel, whose bar names the form, instead of a dialog. */
+  panel?: { cancel: () => void };
 }) {
   const { store } = useWorkspace();
   const cache = useQueryClient();
@@ -174,14 +178,7 @@ export function DirectoryEditor({
       setBusy(false);
     }
   }
-  return (
-    <DialogPopup closeProps={{ disabled: busy }}>
-      <DialogHeader>
-        <DialogTitle>
-          {entry ? "Edit" : "Add"} {kind}
-        </DialogTitle>
-      </DialogHeader>
-      <DialogPanel>
+  const form = (
         <form id={formId} className="grid gap-3" onSubmit={submit}>
           <Field
             name="name"
@@ -287,14 +284,37 @@ export function DirectoryEditor({
           </FormField>
           {error && <p role="alert">{error}</p>}
         </form>
-      </DialogPanel>
+  );
+  const save = (
+    <Button form={formId} type="submit" disabled={busy}>
+      {entry ? "Save changes" : `Add ${kind}`}
+    </Button>
+  );
+  if (panel)
+    return (
+      <>
+        <SidePanelBody focus="field">{form}</SidePanelBody>
+        <SidePanelFooter>
+          <Button data-safe-action variant="outline" disabled={busy} onClick={panel.cancel}>
+            Cancel
+          </Button>
+          {save}
+        </SidePanelFooter>
+      </>
+    );
+  return (
+    <DialogPopup closeProps={{ disabled: busy }}>
+      <DialogHeader>
+        <DialogTitle>
+          {entry ? "Edit" : "Add"} {kind}
+        </DialogTitle>
+      </DialogHeader>
+      <DialogPanel>{form}</DialogPanel>
       <DialogFooter>
         <DialogClose disabled={busy} render={<Button variant="outline" />}>
           Cancel
         </DialogClose>
-        <Button form={formId} type="submit" disabled={busy}>
-          {entry ? "Save changes" : `Add ${kind}`}
-        </Button>
+        {save}
       </DialogFooter>
     </DialogPopup>
   );

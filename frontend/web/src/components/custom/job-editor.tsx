@@ -45,6 +45,8 @@ export default function JobEditor({
       remoteType: val("remoteType"),
       salary: val("salary"),
       notes: val("notes"),
+      // Present only when the resume picker is on the form and ready.
+      cvVersionId: data.has("cvVersionId") ? val("cvVersionId") : undefined,
     };
     if (!draft.title || !draft.companyName) {
       setError("Enter a role and company.");
