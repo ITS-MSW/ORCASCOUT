@@ -5,7 +5,7 @@ import {
   requirePostingSource,
 } from "./source";
 import { parseGreenhouse, parseJobPage } from "./posting";
-import { unavailable } from "./errors";
+import { ListingError, listingUnreadable, unavailable } from "./errors";
 
 export async function boundedText(response: Response, limit: number) {
   if (
@@ -46,9 +46,15 @@ export async function readPublicJob(raw: string, request = publicHop) {
       signal,
     );
     if (result.text !== undefined) {
-      return source.kind === "greenhouse"
-        ? parseGreenhouse(JSON.parse(result.text), source.id, source.listing)
-        : parseJobPage(result.text, source);
+      try {
+        return source.kind === "greenhouse"
+          ? parseGreenhouse(JSON.parse(result.text), source.id, source.listing)
+          : parseJobPage(result.text, source);
+      } catch (error) {
+        if (error instanceof ListingError) throw error;
+        // The page loaded, but it holds no single readable job posting.
+        throw new ListingError(listingUnreadable, "unreadable");
+      }
     }
     if (!result.redirect || hop === 3) break;
     const destination = new URL(result.redirect, source.url);

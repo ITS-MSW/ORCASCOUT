@@ -2,7 +2,7 @@ import { Parser } from "htmlparser2";
 import { decodeHTML } from "entities";
 import { checkLinkedInPageUrl, readLinkedInPage } from "./linkedin";
 import { checkIndeedPageUrl, readIndeedPage } from "./indeed-page";
-import { indeedUnavailable, ListingError } from "./errors";
+import { indeedUnavailable, ListingError, listingNotFound } from "./errors";
 import type { postingSource } from "./source";
 import { explicitCompanyWebsite } from "./employer-website";
 import { arrangement, maxPostingLength, parseListingBody } from "./text";
@@ -249,8 +249,8 @@ export function parseJobPage(
         ? item.validThrough + "T23:59:59.999Z"
         : item.validThrough;
       if (Date.parse(expiry) < Date.now()) {
-        if (source.kind === "indeed") throw new ListingError(indeedUnavailable);
-        throw new Error("Listing expired.");
+        if (source.kind === "indeed") throw new ListingError(indeedUnavailable, "not_found");
+        throw new ListingError(listingNotFound, "not_found");
       }
     }
   }

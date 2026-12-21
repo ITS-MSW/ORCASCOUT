@@ -150,10 +150,12 @@ describe("public LinkedIn job import", () => {
   });
 
   test("only an explicit HTTP 429 reports throttling; a declined request is never retried", async () => {
-    for (const [statusCode, message] of [
-      [429, "limiting requests"],
-      [403, "Listing unavailable"],
-      [404, "Listing unavailable"],
+    for (const [statusCode, message, problem] of [
+      [429, "limiting requests", "rate_limited"],
+      [403, "blocks automated reading", "blocked"],
+      [404, "No listing was found", "not_found"],
+      [410, "No listing was found", "not_found"],
+      [500, "Listing unavailable", undefined],
     ]) {
       let calls = 0;
       let closed = false;
@@ -168,9 +170,11 @@ describe("public LinkedIn job import", () => {
         });
         return new EventEmitter();
       };
-      await expect(
-        readPublicJob(selected, (...args) => publicHop(...args, request)),
-      ).rejects.toThrow(message);
+      const failure = await readPublicJob(selected, (...args) =>
+        publicHop(...args, request),
+      ).catch((error) => error);
+      expect(failure.message).toContain(message);
+      expect(failure.problem).toBe(problem);
       expect(calls).toBe(1);
       expect(closed).toBe(true);
     }

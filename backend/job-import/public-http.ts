@@ -4,7 +4,14 @@ import type { LookupFunction } from "node:net";
 import ipaddr from "ipaddr.js";
 import { get } from "node:https";
 import type { IncomingMessage } from "node:http";
-import { indeedDenied, indeedUnavailable, ListingError } from "./errors";
+import {
+  indeedDenied,
+  indeedUnavailable,
+  ListingError,
+  listingNotFound,
+  rateLimited,
+  siteBlocked,
+} from "./errors";
 import { postingSource } from "./source";
 
 export function publicAddress(value: string) {
@@ -71,22 +78,19 @@ export async function publicHop(
   });
   try {
     const { statusCode, headers } = response;
-    if (statusCode === 429)
+    if (statusCode === 429) throw new ListingError(rateLimited, "rate_limited");
+    const indeed = postingSource(href)?.kind === "indeed";
+    if (
+      statusCode === 401 ||
+      statusCode === 403 ||
+      headers["cf-mitigated"] === "challenge"
+    )
+      throw new ListingError(indeed ? indeedDenied : siteBlocked, "blocked");
+    if (statusCode === 404 || statusCode === 410)
       throw new ListingError(
-        "The listing site is limiting requests. Try again later or paste the job description.",
+        indeed ? indeedUnavailable : listingNotFound,
+        "not_found",
       );
-    if (
-      (statusCode === 401 ||
-        statusCode === 403 ||
-        headers["cf-mitigated"] === "challenge") &&
-      postingSource(href)?.kind === "indeed"
-    )
-      throw new ListingError(indeedDenied);
-    if (
-      (statusCode === 404 || statusCode === 410) &&
-      postingSource(href)?.kind === "indeed"
-    )
-      throw new ListingError(indeedUnavailable);
     if (
       [301, 302, 303, 307, 308].includes(statusCode ?? 0) &&
       typeof headers.location === "string"
