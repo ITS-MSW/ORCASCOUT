@@ -134,6 +134,21 @@ export default defineSchema({
     createdAt: v.number(),
   }).index("by_user_when", ["userId", "when"]),
 
+  // Personal API keys for the user's agents. Only a SHA-256 hash of each key is stored.
+  api_keys: defineTable({
+    userId: v.id("users"),
+    name: v.string(),
+    hash: v.string(),
+    start: v.string(), // Non-secret start of the key, shown to its owner
+    scopes: v.array(v.string()), // jobs:read, jobs:write
+    createdAt: v.number(),
+    lastUsedAt: v.optional(v.number()),
+    windowStart: v.optional(v.number()), // Fixed one-minute rate limit window
+    windowCount: v.optional(v.number()),
+  })
+    .index("by_hash", ["hash"])
+    .index("by_user", ["userId"]),
+
   // Preserve the existing v1 review data and lookup indexes during the v2 rollout.
   cv_reviews: defineTable({
     userId: v.id("users"),

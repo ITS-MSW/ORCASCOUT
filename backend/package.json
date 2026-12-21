@@ -7,6 +7,7 @@
     "./job-import-source": "./job-import/source.ts",
     "./cv-formats": "./cv-formats.ts",
     "./company-website": "./company-website.ts",
+    "./job-stages": "./job-stages.ts",
     "./api": {
       "types": "./convex/_generated/api.d.ts",
       "default": "./convex/_generated/api.js"

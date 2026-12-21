@@ -4,6 +4,7 @@ import { LiquidSegments } from "../devl/liquid-segments";
 const pages = [
   { value: "/profile" as const, href: "/profile", label: "Profile" },
   { value: "/appearance" as const, href: "/appearance", label: "Appearance" },
+  { value: "/api-keys" as const, href: "/api-keys", label: "API keys" },
 ];
 
 export function SettingsNavigation() {
@@ -15,7 +16,7 @@ export function SettingsNavigation() {
         aria-label="Settings page"
         size="sm"
         options={pages}
-        value={pathname === "/appearance" ? "/appearance" : "/profile"}
+        value={pages.find((page) => page.value === pathname)?.value ?? "/profile"}
         onValueChange={async (to) => {
           if (to === pathname) return;
           await navigate({ to });
