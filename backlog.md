@@ -8,7 +8,7 @@ In the v2 review workspace, the dashboard, application board, directory, CVs, te
 
 Jobs support an optional [company website](specs/job-company-website.md) for application logos without creating a directory entry.
 
-The user's agents can save, list, search, read and update jobs with personal API keys, through the [agent HTTP API and MCP server](specs/agent-api.md).
+The user's agents can save, list, search, read, move and update jobs, add and read resumes, and add and edit message templates with personal API keys, through the [agent HTTP API and MCP server](specs/agent-api.md).
 
 Templates now show the saved subject and body together in full-width message cards, with the filters and copy actions described in the [template library spec](specs/template-library.md). Dashboard activity covers 60 local calendar days including today and can be filtered by current stage.
 
