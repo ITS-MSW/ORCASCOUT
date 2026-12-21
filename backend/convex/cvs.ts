@@ -211,6 +211,11 @@ export const deleteCV = mutation({
       }
     }
 
+    // Jobs that name this resume as the one sent keep their records and lose the link.
+    for await (const job of ctx.db.query("jobs").withIndex("by_user", (q) => q.eq("userId", user._id))) {
+      if (job.cvVersionId === args.cvId) await ctx.db.patch(job._id, { cvVersionId: undefined });
+    }
+
     // Delete CV record
     await ctx.db.delete(args.cvId);
   },

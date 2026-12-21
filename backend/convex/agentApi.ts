@@ -2,10 +2,10 @@
 // Routes are registered in http.ts. See specs/agent-api.md.
 
 import { v, type Infer } from "convex/values";
-import { httpAction, internalMutation, internalQuery, type ActionCtx } from "./_generated/server";
+import { httpAction, internalMutation, internalQuery, type ActionCtx, type DatabaseReader } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { insertJob } from "./jobs";
+import { insertJob, ownsResume } from "./jobs";
 import { hashApiKey, isApiKey, requestKey, type Scope } from "../agent-api/keys";
 import { failure, json, pathId, preflight, readJson } from "../agent-api/http";
 import {
@@ -32,6 +32,7 @@ const publicJob = v.object({
   remoteType: v.optional(v.string()),
   notes: v.optional(v.string()),
   tags: v.optional(v.array(v.string())),
+  resumeId: v.optional(v.id("cv_versions")),
   createdAt: v.number(),
   updatedAt: v.number(),
 });
@@ -48,6 +49,7 @@ const jobFields = v.object({
   notes: v.optional(v.string()),
   tags: v.optional(v.array(v.string())),
   status: v.string(),
+  resumeId: v.optional(v.string()),
 });
 
 const toPublic = (job: Doc<"jobs">): PublicJob => ({
@@ -62,6 +64,7 @@ const toPublic = (job: Doc<"jobs">): PublicJob => ({
   remoteType: job.remoteType,
   notes: job.notes,
   tags: job.tags,
+  resumeId: job.cvVersionId,
   createdAt: job.createdAt,
   updatedAt: job.updatedAt,
 });
@@ -104,6 +107,13 @@ export const getJob = internalQuery({
 
 const nullable = <T extends Parameters<typeof v.union>[0]>(value: T) => v.optional(v.union(value, v.null()));
 
+/** The user's resume with this id, for a job that names it as the one sent. */
+async function usersResume(db: DatabaseReader, userId: Id<"users">, id: string) {
+  const resumeId = db.normalizeId("cv_versions", id);
+  return resumeId && (await ownsResume(db, userId, resumeId)) ? resumeId : null;
+}
+const noResume = (id: string) => `No resume with id ${id} is in this library. List resumes to find its id.`;
+
 export const updateJob = internalMutation({
   args: {
     userId: v.id("users"),
@@ -120,6 +130,7 @@ export const updateJob = internalMutation({
       appendNotes: v.optional(v.string()),
       tags: v.optional(v.array(v.string())),
       status: v.optional(v.string()),
+      resumeId: nullable(v.string()),
     }),
   },
   returns: v.union(
@@ -131,9 +142,14 @@ export const updateJob = internalMutation({
     const job = jobId && (await ctx.db.get("jobs", jobId));
     if (!jobId || !job || job.userId !== userId)
       return { ok: false as const, status: 404, message: "Not found." };
-    const { appendNotes, ...fields } = changes;
+    const { appendNotes, resumeId, ...fields } = changes;
     const patch: Partial<Doc<"jobs">> = { updatedAt: Date.now() };
     for (const [name, value] of Object.entries(fields)) (patch as Record<string, unknown>)[name] = value ?? undefined;
+    if (resumeId !== undefined) {
+      const cvVersionId = resumeId === null ? undefined : await usersResume(ctx.db, userId, resumeId);
+      if (cvVersionId === null) return { ok: false as const, status: 400, message: noResume(resumeId!) };
+      patch.cvVersionId = cvVersionId;
+    }
     if (appendNotes) {
       const notes = job.notes?.trim() ? job.notes.trimEnd() + "\n\n" + appendNotes : appendNotes;
       if (notes.length > limits.notes)
@@ -160,15 +176,20 @@ export const findByUrl = internalQuery({
 /** Save a job unless the same listing is already on the board, so retries stay safe. */
 export const createJob = internalMutation({
   args: { userId: v.id("users"), job: jobFields },
-  returns: v.object({ job: publicJob, created: v.boolean() }),
-  handler: async (ctx, { userId, job }) => {
+  returns: v.union(
+    v.object({ ok: v.literal(true), job: publicJob, created: v.boolean() }),
+    v.object({ ok: v.literal(false), message: v.string() }),
+  ),
+  handler: async (ctx, { userId, job: { resumeId, ...job } }) => {
+    const cvVersionId = resumeId === undefined ? undefined : await usersResume(ctx.db, userId, resumeId);
+    if (cvVersionId === null) return { ok: false as const, message: noResume(resumeId!) };
     if (job.url)
       for await (const existing of ctx.db.query("jobs").withIndex("by_user", (q) => q.eq("userId", userId)).order("desc"))
-        if (sameListing(existing.url, job.url)) return { job: toPublic(existing), created: false };
-    const id = await insertJob(ctx, userId, job);
+        if (sameListing(existing.url, job.url)) return { ok: true as const, job: toPublic(existing), created: false };
+    const id = await insertJob(ctx, userId, { ...job, cvVersionId });
     const saved = await ctx.db.get("jobs", id);
     if (!saved) throw new Error("The new job could not be read back.");
-    return { job: toPublic(saved), created: true };
+    return { ok: true as const, job: toPublic(saved), created: true };
   },
 });
 
@@ -208,8 +229,9 @@ export function route(handler: (ctx: ActionCtx, request: Request) => Promise<Res
 }
 
 async function save(ctx: ActionCtx, userId: Id<"users">, job: JobInput) {
-  const { job: saved, created } = await ctx.runMutation(internal.agentApi.createJob, { userId, job });
-  return json({ job: saved, created }, created ? 201 : 200);
+  const result = await ctx.runMutation(internal.agentApi.createJob, { userId, job });
+  if (!result.ok) return failure(400, "invalid_request", result.message);
+  return json({ job: result.job, created: result.created }, result.created ? 201 : 200);
 }
 
 export const options = httpAction(async () => preflight());

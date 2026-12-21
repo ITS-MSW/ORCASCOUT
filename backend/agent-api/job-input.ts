@@ -19,6 +19,7 @@ export const limits = {
   importText: maxPostingLength,
   listDefault: 50,
   listMax: 200,
+  id: 64,
 } as const;
 
 export interface JobInput {
@@ -32,6 +33,8 @@ export interface JobInput {
   notes?: string;
   tags?: string[];
   status: Stage;
+  /** The id of the resume sent for this job, from the resume routes. */
+  resumeId?: string;
 }
 
 /** Changes to a saved job. `null` clears an optional field; `appendNotes` adds to the end of the notes. */
@@ -47,6 +50,7 @@ export interface JobUpdate {
   appendNotes?: string;
   tags?: string[];
   status?: Stage;
+  resumeId?: string | null;
 }
 
 export interface ListQuery {
@@ -63,7 +67,7 @@ export interface ImportInput {
 }
 
 const jobFields = [
-  "title", "companyName", "companyWebsite", "url", "location", "salary", "remoteType", "notes", "tags", "status",
+  "title", "companyName", "companyWebsite", "url", "location", "salary", "remoteType", "notes", "tags", "status", "resumeId",
 ] as const;
 const importFields = ["url", "text", "status"] as const;
 const updateFields = [...jobFields, "appendNotes"] as const;
@@ -124,6 +128,7 @@ export function parseJobInput(body: unknown): Parsed<JobInput> {
       notes: text(fields, "notes", limits.notes),
       tags: tagList(fields),
       status: status(fields),
+      resumeId: text(fields, "resumeId", limits.id),
     };
   });
 }
@@ -153,6 +158,7 @@ export function parseJobUpdate(body: unknown): Parsed<JobUpdate> {
       if (fields.status === null) throw new InputError("status can't be cleared. Send a board stage.");
       update.status = status(fields);
     }
+    if (present("resumeId")) update.resumeId = cleared("resumeId") ? null : text(fields, "resumeId", limits.id)!;
     if (!Object.keys(update).length)
       throw new InputError(`Send at least one field to change: ${updateFields.join(", ")}.`);
     return update;
