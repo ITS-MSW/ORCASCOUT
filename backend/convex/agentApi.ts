@@ -7,7 +7,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { insertJob } from "./jobs";
 import { hashApiKey, isApiKey, requestKey, type Scope } from "../agent-api/keys";
-import { failure, json, preflight, readJson } from "../agent-api/http";
+import { failure, json, pathId, preflight, readJson } from "../agent-api/http";
 import {
   limits,
   matchesSearch,
@@ -174,7 +174,8 @@ export const createJob = internalMutation({
 
 type Authorized = { userId: Id<"users">; name: string; scopes: string[] };
 
-async function authorize(ctx: ActionCtx, request: Request, scope?: Scope): Promise<{ ok: true; key: Authorized } | { ok: false; response: Response }> {
+/** Check the request's key and, when given, one permission. Shared by every agent route. */
+export async function authorize(ctx: ActionCtx, request: Request, scope?: Scope): Promise<{ ok: true; key: Authorized } | { ok: false; response: Response }> {
   const key = requestKey(request.headers);
   if (!key || !isApiKey(key))
     return {
@@ -195,7 +196,7 @@ async function authorize(ctx: ActionCtx, request: Request, scope?: Scope): Promi
 }
 
 /** Turn unexpected failures into a JSON 500 so clients never see an HTML error page. */
-function route(handler: (ctx: ActionCtx, request: Request) => Promise<Response>) {
+export function route(handler: (ctx: ActionCtx, request: Request) => Promise<Response>) {
   return httpAction(async (ctx, request) => {
     try {
       return await handler(ctx, request);
@@ -229,17 +230,14 @@ export const list = route(async (ctx, request) => {
 });
 
 /** The job id from /api/v1/jobs/<id>. */
-const pathId = (request: Request) => {
-  const id = decodeURIComponent(new URL(request.url).pathname.slice("/api/v1/jobs/".length));
-  return /^[A-Za-z0-9_:-]{1,64}$/.test(id) ? id : undefined;
-};
+const jobId = (request: Request) => pathId(request, "/api/v1/jobs/");
 const noJob = (id?: string) =>
   failure(404, "not_found", `No job with ${id ? "id " + id : "that id"} is on this board. List jobs to find its id.`);
 
 export const getOne = route(async (ctx, request) => {
   const auth = await authorize(ctx, request, "jobs:read");
   if (!auth.ok) return auth.response;
-  const id = pathId(request);
+  const id = jobId(request);
   if (!id) return noJob();
   const job = await ctx.runQuery(internal.agentApi.getJob, { userId: auth.key.userId, id });
   return job ? json({ job }) : noJob(id);
@@ -248,7 +246,7 @@ export const getOne = route(async (ctx, request) => {
 export const update = route(async (ctx, request) => {
   const auth = await authorize(ctx, request, "jobs:write");
   if (!auth.ok) return auth.response;
-  const id = pathId(request);
+  const id = jobId(request);
   if (!id) return noJob();
   const body = await readJson(request);
   if (!body.ok) return body.response;

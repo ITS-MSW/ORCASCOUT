@@ -1,6 +1,8 @@
 // Test support: run Convex functions from backend/convex against an in-memory database.
 import { getFunctionName } from "convex/server";
 import * as agentApi from "../convex/agentApi";
+import * as agentResumes from "../convex/agentResumes";
+import * as agentTemplates from "../convex/agentTemplates";
 import * as apiKeys from "../convex/apiKeys";
 import { generateApiKey, hashApiKey, keyStart } from "./keys";
 
@@ -36,11 +38,16 @@ export function memoryDb() {
     return chain;
   };
   const id = (args) => (args.length === 2 ? args[1] : args[0]);
+  const normalizeId = (table, value) => (typeof value === "string" && value.startsWith(table + ":") ? value : null);
   return {
     tables,
+    system: {
+      get: async (...args) => rows("_storage").find((row) => row._id === id(args)) ?? null,
+      normalizeId,
+    },
     query,
     get: async (...args) => find(id(args)) ?? null,
-    normalizeId: (table, value) => (typeof value === "string" && value.startsWith(table + ":") ? value : null),
+    normalizeId,
     insert: async (table, fields) => {
       const row = { _id: `${table}:${++next}`, _creationTime: next, ...fields };
       rows(table).push(row);
@@ -63,8 +70,34 @@ export function memoryDb() {
   };
 }
 
+/** File storage backed by the same database: files land in its _storage table, as in Convex. */
+export function memoryStorage(db) {
+  const blobs = new Map();
+  let next = 0;
+  const digest = async (blob) =>
+    Buffer.from(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer())).toString("base64");
+  const store = async (blob) => {
+    const id = `_storage:${++next}`;
+    blobs.set(id, blob);
+    db.tables._storage ??= [];
+    db.tables._storage.push({ _id: id, _creationTime: next, size: blob.size, contentType: blob.type || undefined, sha256: await digest(blob) });
+    return id;
+  };
+  return {
+    blobs,
+    store,
+    get: async (id) => blobs.get(id) ?? null,
+    getUrl: async (id) => (blobs.has(id) ? `https://files.example/${id}` : null),
+    delete: async (id) => {
+      blobs.delete(id);
+      db.tables._storage = (db.tables._storage ?? []).filter((row) => row._id !== id);
+    },
+    generateUploadUrl: async () => `https://upload.example/${++next}`,
+  };
+}
+
 // Route function references to their handlers, as the Convex runtime would.
-const modules = { agentApi, apiKeys };
+const modules = { agentApi, agentResumes, agentTemplates, apiKeys };
 export function backend(db, identity) {
   const run = (reference, args) => {
     const [module, name] = getFunctionName(reference).split(":");
@@ -72,6 +105,7 @@ export function backend(db, identity) {
   };
   const ctx = {
     db,
+    storage: memoryStorage(db),
     auth: { getUserIdentity: async () => identity() },
     runQuery: run,
     runMutation: run,
@@ -95,9 +129,21 @@ export function agentRoutes(ctx) {
     "GET /api/v1/jobs": agentApi.list,
     "POST /api/v1/jobs": agentApi.create,
     "POST /api/v1/jobs/import": agentApi.importFromListing,
+    "GET /api/v1/resumes": agentResumes.list,
+    "POST /api/v1/resumes": agentResumes.create,
+    "POST /api/v1/resumes/upload-url": agentResumes.uploadUrl,
+    "GET /api/v1/templates": agentTemplates.list,
+    "POST /api/v1/templates": agentTemplates.create,
   };
   // Prefix routes, as in backend/convex/http.ts.
-  const prefixes = { "GET /api/v1/jobs/": agentApi.getOne, "PATCH /api/v1/jobs/": agentApi.update };
+  const prefixes = {
+    "GET /api/v1/jobs/": agentApi.getOne,
+    "PATCH /api/v1/jobs/": agentApi.update,
+    "GET /api/v1/resumes/": agentResumes.getOne,
+    "PATCH /api/v1/resumes/": agentResumes.update,
+    "GET /api/v1/templates/": agentTemplates.getOne,
+    "PATCH /api/v1/templates/": agentTemplates.update,
+  };
   return (request) => {
     const { pathname } = new URL(request.url);
     const route =
@@ -106,6 +152,8 @@ export function agentRoutes(ctx) {
     return route ? route._handler(ctx, request) : new Response("No matching routes found", { status: 404 });
   };
 }
+
+export const allScopes = ["jobs:read", "jobs:write", "resumes:read", "resumes:write", "templates:read", "templates:write"];
 
 export async function createKey(ctx, name = "Grok bot", scopes = ["jobs:read", "jobs:write"]) {
   const key = generateApiKey();
